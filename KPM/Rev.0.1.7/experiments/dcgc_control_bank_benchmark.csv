@@ -1,0 +1,2 @@
+streams,channels,bands,sample_rate_hz,samples_per_stream,duration_ms,python_reference_s,cpp_1_thread_median_s,cpp_2_threads_median_s,cpp_1_thread_speedup,cpp_2_thread_speedup,cpp_parallel_gain
+80,2,40,48000,9600,200,12.809798033,0.137387656,0.071410435,93.23834765,179.3827195,1.923915685
