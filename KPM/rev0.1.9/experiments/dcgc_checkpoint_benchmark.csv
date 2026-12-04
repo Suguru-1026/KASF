@@ -1,0 +1,2 @@
+streams,input_channels,sample_rate_hz,input_samples_per_channel,checkpoint_bytes,export_seconds,save_seconds,load_seconds,full_process_seconds,restored_processed_samples,resume_max_abs_error
+80,2,48000,4800,47088,0.0002375289996052743,0.0028060899994670763,0.00037766100012959214,0.08863221200044791,4800,4.465828748467793e-16
