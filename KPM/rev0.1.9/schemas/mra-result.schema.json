@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:openai:kpm:mra-result:1.0.0",
+  "title": "KPM MRA Result",
+  "description": "Diagnostic features emitted by KPM for ingestion by MRA. It is not a perceptual verdict.",
+  "type": "object",
+  "required": ["schema", "engine", "execution", "input", "metrics", "capabilities", "interpretation", "warnings"],
+  "properties": {
+    "schema": {
+      "type": "object",
+      "required": ["id", "version"],
+      "properties": {
+        "id": {"const": "org.openai.kpm.mra-result"},
+        "version": {"const": "1.0.0"}
+      },
+      "additionalProperties": false
+    },
+    "engine": {
+      "type": "object",
+      "required": ["id", "revision", "status"],
+      "properties": {
+        "id": {"const": "kpm-research-core"},
+        "revision": {"type": "string"},
+        "status": {"const": "research_alpha_partial"}
+      },
+      "additionalProperties": false
+    },
+    "execution": {
+      "type": "object",
+      "required": ["status", "analysis_mode", "decision_authority", "kpm_verdict", "confidence"],
+      "properties": {
+        "status": {"const": "completed"},
+        "analysis_mode": {"const": "reference_vs_reconstruction"},
+        "decision_authority": {"const": "MRA"},
+        "kpm_verdict": {"type": ["null", "string"]},
+        "confidence": {"type": ["null", "number"]}
+      },
+      "additionalProperties": false
+    },
+    "input": {"type": "object"},
+    "metrics": {"type": "object"},
+    "capabilities": {"type": "object"},
+    "interpretation": {
+      "type": "object",
+      "required": ["role", "perceptual_verdict_provided", "mra_must_make_final_decision"],
+      "properties": {
+        "role": {"const": "diagnostic_features_only"},
+        "perceptual_verdict_provided": {"const": false},
+        "mra_must_make_final_decision": {"const": true}
+      }
+    },
+    "warnings": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": false
+}
