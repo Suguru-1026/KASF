@@ -1,6 +1,8 @@
 # KPM Research Reference Core — early alpha
 
-Status: research prototype / not standards-conformant / not integrated into KASF. Current package revision: Rev.0.1.7 Alpha.
+Status: research prototype / not standards-conformant. Current package revision: Rev.0.1.9 Alpha. A versioned MRA-facing adapter contract is now included; the MRA application itself is not modified or integrated by this package.
+
+Current verification: 72 pytest tests pass; strict C++ shared-library compilation with `-Werror` succeeds; MRA result JSON passes the included JSON Schema; ZIP extraction is separately re-tested before release.
 
 ## Included
 - PCM shape, numeric, sample-rate, channel and length validation
@@ -21,6 +23,27 @@ A 41-band mono 48 kHz pass over 250 ms took 0.1130 s median in one five-repeat m
 
 Full method, measurements, caveats and conclusions: [`experiments/EXPERIMENTS.md`](experiments/EXPERIMENTS.md). Per-band CSV: [`experiments/gammatone_fir_validation.csv`](experiments/gammatone_fir_validation.csv).
 
+
+## MRA-facing adapter (Rev.0.1.9)
+
+The package exposes `KPMMRAAdapter`, `KPMIntegrationConfig`, `AcousticCalibration`, and `KPMAnalysisResult`. The adapter checks the original/reconstruction pair, calculates source-domain and multi-resolution spectral diagnostics, and optionally runs the experimental dcGC bank when a real acoustic calibration is supplied. It returns a JSON-compatible feature record under schema `org.openai.kpm.mra-result` version `1.0.0`.
+
+MRA remains the decision authority: `execution.kpm_verdict` and `execution.confidence` are `null`; no pass/fail or improved/degraded label is generated. Without calibration the dcGC stage is explicitly skipped, while uncalibrated source-domain metrics remain available. No implicit resampling, alignment, gain normalization, or channel downmix is performed.
+
+See [`docs/MRA_INTEGRATION.md`](docs/MRA_INTEGRATION.md), [`schemas/mra-result.schema.json`](schemas/mra-result.schema.json), and [`examples/mra_integration.py`](examples/mra_integration.py). Quick start:
+
+```python
+from kpm import Audio, KPMMRAAdapter
+
+result = KPMMRAAdapter().analyze_pair(
+    Audio(original_samples, 48000),
+    Audio(reader_output, 48000),
+)
+features_for_mra = result.to_dict()
+```
+
+The example above intentionally omits calibration, so dcGC does not run. Supply `AcousticCalibration(pascal_per_unit=...)` only when the numeric sample-to-pressure mapping is known from a real calibration.
+
 ## Run tests and experiment
 
 ```bash
@@ -32,7 +55,17 @@ PYTHONPATH=. python3 experiments/validate_gammatone_fir.py
 
 A single-channel Python `DCGCChannel` reference and an experimental C++/FFTW multi-stream dcGC backend are included. The C++ backend connects both pGC FIR paths, the fixed level-path SOS, and the dynamic controller for independent channel×band streams. Rev.0.1.7 adds the stateful Python `DCGCStreamBank` wrapper over a persistent native handle, so input can be supplied in arbitrary chunks without resetting FIR or controller state. This is an end-to-end implementation of this prototype pipeline, not a validated reproduction of the authors' reference implementation and not a complete KPM perceptual filterbank. It requires calibrated pressure-amplitude input relative to 20 µPa; raw PCM/dBFS is not an SPL calibration. The level-control coefficients are constrained to the published 30–70 dB SPL fitting interval and expose unclamped/effective values separately.
 
-Standards-based loudness, the complete masking-threshold model, full tonality/transient/noise/stereo diagnostics, the final classifier/confidence model, MRA integration, and subjective validation remain unimplemented. No ISO/ITU conformity claim is made.
+Standards-based loudness, the complete masking-threshold model, full tonality/transient/noise/stereo diagnostics, the final classifier/confidence model, and subjective validation remain unimplemented. A minimal MRA-facing feature adapter and JSON contract are provided, but the MRA application code has not been changed. No ISO/ITU conformity claim is made.
+
+
+## Rev.0.1.8 additions — stream checkpoints
+
+- Added native checkpoint export/import to `cpp/dcgc_stream_api.cpp` and its C ABI. The payload is a versioned little-endian representation of every mutable native signal-processing state: per-input-channel FIR overlap history, fixed level-path SOS delay elements, dynamic level-estimator states, four-section compensation-filter histories, and the 64-bit processed-sample counter.
+- Added a deterministic model fingerprint over sample rate, channel/stream routing, dcGC parameters, pGC FIR taps, main-path peak frequencies and fixed SOS coefficients. Import rejects a different model/configuration before replacing any live state. Thread count and maximum external chunk size are intentionally excluded because they do not define the mathematical stream state.
+- Added `DCGCStreamBank.export_state()` / `import_state()` for in-memory transfer and `save_checkpoint(path)` / `load_checkpoint(path)` for files. The Python envelope has its own format version and SHA-256 payload check. File saving writes and flushes a temporary file in the destination directory before atomic replacement.
+- Checkpoints preserve the flushed/finished state and total processed sample count. Restoring a finished checkpoint still requires `reset()` before additional input. No Python pickle is used.
+- New tests cover mid-stream resume against uninterrupted processing, changed thread/chunk execution settings, file roundtrip, flushed-state restoration, reset counters, model mismatch, checksum corruption, truncation, unsupported versions/flags, and non-mutating failure behavior.
+- Checkpoints are intended for compatible builds and the current native state schema. The format is explicitly versioned; future changes to the native signal state require a new native checkpoint version. No cross-version migration is promised.
 
 ## Dependencies
 
