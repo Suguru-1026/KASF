@@ -582,6 +582,10 @@ Implemented, tested, experimentally evaluated and planned features must remain d
 | Stage12 | KRM follow-up processing stage |
 
 ---
+## Testing
+Testing was conducted using ChatGPT.
+
+---
 **KASF Project Documentation**
 
 Version: README Draft 3
