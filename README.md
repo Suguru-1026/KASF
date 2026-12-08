@@ -9,7 +9,7 @@
 Note: The HTML interface is currently available in Japanese only.
 
 ### KASF Reader
-- [Reader v1.2](https://suguru-1026.github.io/KASF/reader/)
+- [Reader v1.1](https://suguru-1026.github.io/KASF/reader/)
 
 ### KASF Generator
 - [Generator v2.0 — Published page (page identifies itself as Rev.0.9.20 + OPFS Manager)](https://suguru-1026.github.io/KASF/v2.0_rev.0.9.21/)
