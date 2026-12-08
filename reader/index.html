@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>KASF Reader v1.2 — Optimized</title>
+<title>KASF Reader v1.1 — Optimized</title>
 
 <style>
 body {
@@ -114,8 +114,8 @@ label {
 
 <div class="box">
 
-<h1>KASF Reader v1.2</h1>
-<p class="muted">同じKASF v1を高速・低メモリで再生。6バイトComponentとPeriodic Hann OLAは維持。DC Guardと重なり正規化はOFFにすれば旧版と一致します。</p>
+<h1>KASF Reader v1.1</h1>
+<p class="muted">同じKASF v1を高速・低メモリで再生。6バイトComponentとPeriodic Hann OLAは変更していません。</p>
 
 <div class="panel">
 
@@ -154,15 +154,6 @@ label {
       <option value="reference">Reference — 従来Math.sin計算</option>
     </select>
 </label>
-<label>
-    Component再生:
-    <select id="componentsMode">
-      <option value="noDC" selected>DC Guard — 0Hzを除外（推奨）</option>
-      <option value="all">Legacy — 全Componentを再生（完全互換）</option>
-      <option value="onlyDC">Diagnostic — 0Hzだけ再生（原因切り分け）</option>
-    </select>
-</label>
-<label><input type="checkbox" id="normalizeOLA" checked> Odd-frame COLA補正（重なり部分のみ）</label>
 <label><input type="checkbox" id="recover"> 破損フレームの再同期（実験的）</label>
 <br>
 <button id="playButton" disabled>▶ 再生</button>
@@ -250,8 +241,361 @@ label {
 
 </div>
 
-<script src="kasf-reader-core.js"></script>
-<script src="kasf-reader.js"></script>
+<script>
+/*
+ * KASF Reader Core v1.1 — compact index + optimized Hann OLA.
+ * No imports, no CDN. All values are read from the original v1 file.
+ * Frequency (24 bits), amplitude (14 bits), phase (10 bits).
+ * The on-disk format and 50%-hop periodic Hann synthesis are unchanged.
+ */
+"use strict";
+(function (root) {
+  const MAGIC = 0x4653414B;
+  const HEADER_BYTES = 32;
+  const FREQ_SCALE = 96000 / 0xFFFFFF;
+  const AMP_SCALE = 1 / 0x3FFF;
+  const PHASE_SCALE = 2 * Math.PI / 1024;
+  const TWO_PI = 2 * Math.PI;
+  const MAX_COMPONENTS = 1000000;
+  const MAX_CHANNELS = 32; // Most Web Audio implementations do not support 256 output channels.
+  const MAX_FRAMES = 5000000;
+  const MAX_INPUT_BYTES = 0xFFFFFFFF; // 32-bit file offsets for compact index.
+  const MAX_PCM_BYTES = 768 * 1024 * 1024; // Safety guard; not a browser memory guarantee.
+
+  function cancelled(signal) {
+    if (signal && signal.aborted) {
+      const e = new Error('キャンセルしました');
+      e.name = 'AbortError';
+      throw e;
+    }
+  }
+  function headerFrom(view) {
+    if (view.byteLength < HEADER_BYTES) throw Error('32バイトヘッダーがありません');
+    if (view.getUint32(0, true) !== MAGIC) throw Error('KASF Magicが一致しません');
+    const version = view.getUint32(4, true);
+    if (version !== 1) throw Error(`未対応KASF Version: ${version}（v1専用Reader）`);
+    const rawChannels = view.getBigUint64(8, true);
+    const rawFrames = view.getBigUint64(16, true);
+    if (rawChannels < 1n || rawChannels > BigInt(MAX_CHANNELS)) throw Error(`チャンネル数が不正/未対応: ${rawChannels}`);
+    if (rawFrames > BigInt(MAX_FRAMES)) throw Error(`フレーム数が上限超過: ${rawFrames}`);
+    const frameDuration = view.getFloat64(24, true);
+    if (!Number.isFinite(frameDuration) || frameDuration <= 0 || frameDuration > 10) throw Error(`フレーム長が不正: ${frameDuration}`);
+    return {version, channelCount:Number(rawChannels), frameCount:Number(rawFrames), frameDuration};
+  }
+  function scanOne(view, p, channelCount) {
+    const length = view.byteLength;
+    for (let c=0; c<channelCount; c++) {
+      if (p > length-8) return -1;
+      const rawCount = view.getBigUint64(p, true);
+      if (rawCount > BigInt(MAX_COMPONENTS)) return -1;
+      const n = Number(rawCount);
+      p += 8;
+      if (n*6 > length-p) return -1;
+      p += n*6;
+    }
+    return p;
+  }
+  // Resync is conservative: require two structurally valid frames when possible.
+  function seekFrame(view, from, channelCount, remainingFrames, limit=1048576) {
+    const end = Math.min(view.byteLength - channelCount*8, from+limit);
+    for(let p=from+1; p<=end; p++) {
+      const q=scanOne(view,p,channelCount);
+      if(q<0) continue;
+      if(remainingFrames<=1 && q===view.byteLength) return p;
+      if(remainingFrames>1 && scanOne(view,q,channelCount)>=0) return p;
+    }
+    return -1;
+  }
+  async function parse(buffer, opts={}) {
+    if (!(buffer instanceof ArrayBuffer)) throw Error('ArrayBufferが必要です');
+    if (buffer.byteLength > MAX_INPUT_BYTES) throw Error('ファイルサイズが4GiBのindex上限を超えています');
+    const view = new DataView(buffer);
+    const header=headerFrom(view);
+    // Even empty frames need 8 bytes/channel.
+    const minPerFrame = header.channelCount*8;
+    if(header.frameCount > Math.floor((view.byteLength - HEADER_BYTES)/minPerFrame)) {
+      throw Error('宣言フレーム数がファイルの最低必要サイズを超えています');
+    }
+    const offsets=new Uint32Array(header.frameCount);
+    let p=HEADER_BYTES, readFrames=0, skippedFrames=0;
+    const onProgress=opts.onProgress;
+    const yieldControl=opts.yieldControl;
+    const interval = opts.yieldEvery || 2048;
+    for(let i=0; i<header.frameCount; i++) {
+      cancelled(opts.signal);
+      const next=scanOne(view,p,header.channelCount);
+      if(next>=0) {
+        offsets[readFrames++]=p;
+        p=next;
+      } else {
+        skippedFrames++;
+        if(!opts.recover) break;
+        const candidate=seekFrame(view,p,header.channelCount,header.frameCount-i);
+        if(candidate<0) break;
+        p=candidate;
+      }
+      if((i+1)%interval===0) {
+        onProgress?.((i+1)/header.frameCount);
+        if(yieldControl) await yieldControl();
+      }
+    }
+    onProgress?.(1);
+    return {buffer, view, header, frameOffsets: readFrames===offsets.length?offsets:offsets.slice(0,readFrames),
+            readFrames, skippedFrames, trailingBytes:Math.max(0,view.byteLength-p)};
+  }
+  // Dequantizes a component without materializing objects for every frame/channel.
+  function componentAt(view,p) {
+    const lo=view.getUint32(p,true);
+    const hi=view.getUint16(p+4,true);
+    const frequencyQ=lo & 0xFFFFFF;
+    const amplitudeQ=(lo>>>24)|((hi&63)<<8);
+    const phaseQ=hi>>>6;
+    return {frequency:frequencyQ / 0xFFFFFF * 96000, amplitude:amplitudeQ / 0x3FFF, phase:phaseQ * 2 * Math.PI / 1024};
+  }
+  function layout(kasf,rate) {
+    if(!Number.isInteger(rate)||rate<8000||rate>192000) throw Error('出力Sample Rateが不正です');
+    const {header,readFrames}=kasf;
+    const frameSamples=Math.max(1,Math.round(header.frameDuration*rate));
+    const hopSamples=Math.max(1,Math.round(header.frameDuration*rate/2));
+    const totalSamples=Math.max(frameSamples,(readFrames-1)*hopSamples+frameSamples);
+    const pcmBytes=totalSamples*header.channelCount*4;
+    if(!Number.isSafeInteger(totalSamples)||pcmBytes>MAX_PCM_BYTES) throw Error(`出力PCM推定 ${Math.ceil(pcmBytes/1048576)} MiB は安全上限を超えます`);
+    return {frameSamples,hopSamples,totalSamples,pcmBytes};
+  }
+  function hann(n) { const w=new Float64Array(n);for(let i=0;i<n;i++)w[i]=0.5*(1-Math.cos(TWO_PI*i/n));return w; }
+  function oscillatorAdd(frame,view,p,count,rate,blockSize) {
+    const nSamples=frame.length;
+    for(let k=0;k<count;k++,p+=6) {
+      const lo=view.getUint32(p,true);
+      const hi=view.getUint16(p+4,true);
+      const amplitude=((lo>>>24)|((hi&63)<<8))*AMP_SCALE;
+      if(amplitude===0) continue;
+      const omega=TWO_PI*(lo&0xFFFFFF)*FREQ_SCALE/rate;
+      const phase=(hi>>>6)*PHASE_SCALE;
+      const twiceCos=2*Math.cos(omega);
+      for(let n0=0;n0<nSamples;n0+=blockSize) {
+        const stop=Math.min(nSamples,n0+blockSize);
+        let s0=Math.sin(phase+omega*n0);
+        let s1=Math.sin(phase+omega*(n0+1));
+        for(let n=n0;n<stop;n++) {
+          frame[n]+=amplitude*s0;
+          const s2=twiceCos*s1-s0;
+          s0=s1;s1=s2;
+        }
+      }
+    }
+  }
+  // Reference uses exact legacy sample-major order and Math.sin at each sample.
+  function exactAdd(frame,view,p,count,rate) {
+    const freqs=new Float64Array(count),amps=new Float64Array(count),phases=new Float64Array(count);
+    for(let k=0;k<count;k++,p+=6) {
+      const lo=view.getUint32(p,true),hi=view.getUint16(p+4,true);
+      freqs[k]=(lo&0xFFFFFF) / 0xFFFFFF * 96000;
+      amps[k]=((lo>>>24)|((hi&63)<<8)) / 0x3FFF;
+      phases[k]=(hi>>>6) * 2 * Math.PI / 1024;
+    }
+    for(let n=0;n<frame.length;n++) {
+      const t=n/rate;let v=0;
+      for(let k=0;k<count;k++)v+=amps[k]*Math.sin(TWO_PI*freqs[k]*t+phases[k]);
+      frame[n]=v;
+    }
+  }
+  // Synthesis into AudioBuffer Float32: no full-song Float64 copy. When preserving the
+  // absolute legacy summation order is required, use mode='reference' and Float64 output.
+  async function synthesize(kasf,rate,createBuffer,opts={}) {
+    if(typeof createBuffer!=='function')throw Error('AudioBuffer生成関数が必要です');
+    const {header,view,frameOffsets,readFrames}=kasf;
+    const l=layout(kasf,rate), window=hann(l.frameSamples);
+    const mode=opts.mode==='reference'?'reference':'fast';
+    const audio=createBuffer(header.channelCount,l.totalSamples,rate);
+    const channels=Array.from({length:header.channelCount},(_,c)=>audio.getChannelData(c));
+    // A full-song Float64 buffer is only allocated in the compatibility reference path.
+    const precise=mode==='reference'?channels.map(()=>new Float64Array(l.totalSamples)):null;
+    const temp=new Float64Array(l.frameSamples);
+    const blockSize=Number.isInteger(opts.blockSize)&&opts.blockSize>=8&&opts.blockSize<=256?opts.blockSize:48;
+    const now=()=>typeof performance!=='undefined'?performance.now():Date.now();
+    let lastYield=now();
+    const started=lastYield;
+    let totalComponents=0;
+    for(let f=0;f<readFrames;f++) {
+      cancelled(opts.signal);
+      let p=frameOffsets[f];
+      const base=f*l.hopSamples;
+      for(let c=0;c<header.channelCount;c++) {
+        const count=Number(view.getBigUint64(p,true));p+=8;
+        temp.fill(0);
+        if(count) {
+          if(mode==='reference') exactAdd(temp,view,p,count,rate);
+          else oscillatorAdd(temp,view,p,count,rate,blockSize);
+        }
+        p+=count*6;totalComponents+=count;
+        const dst=precise?precise[c]:channels[c];
+        for(let n=0;n<l.frameSamples;n++)dst[base+n]+=temp[n]*window[n];
+      }
+      if(now()-lastYield>=40) {
+        opts.onProgress?.((f+1)/readFrames);
+        if(opts.yieldControl)await opts.yieldControl();
+        lastYield=now();
+      }
+    }
+    let peak=0;
+    const toMeasure=precise||channels;
+    for(let c=0;c<channels.length;c++) {
+      const buf=toMeasure[c];
+      for(let n=0;n<buf.length;n++) {const abs=Math.abs(buf[n]);if(abs>peak)peak=abs;}
+    }
+    const scale=peak>1?1/peak:1;
+    for(let c=0;c<channels.length;c++) {
+      const dst=channels[c],src=toMeasure[c];
+      for(let n=0;n<dst.length;n++) {
+        const v=src[n]*scale;
+        dst[n]=v>1?1:v<-1?-1:v;
+      }
+    }
+    opts.onProgress?.(1);
+    return {audio,stats:{mode,elapsedMs:now()-started,peak,normalized:peak>1,readFrames,totalComponents, ...l}};
+  }
+  root.KASFReaderCore=Object.freeze({parse,layout,synthesize,componentAt,headerFrom,constants:{MAX_PCM_BYTES,MAX_COMPONENTS,MAX_FRAMES}});
+})(typeof globalThis!=='undefined'?globalThis:this);
+
+</script>
+<script>
+"use strict";
+/* KASF Reader v1.1 — UI and playback. Requires kasf-reader-core.js (or standalone bundle). */
+(() => {
+  const core=globalThis.KASFReaderCore;
+  if(!core) throw Error('kasf-reader-core.js が必要です');
+  const $=id=>document.getElementById(id);
+  const el={drop:$('drop'),file:$('fileInput'),play:$('playButton'),stop:$('stopButton'),wav:$('wavButton'),
+    cancel:$('cancelButton'),rate:$('sampleRate'),mode:$('synthesisMode'),recover:$('recover'),
+    progress:$('progress'),log:$('log'),status:$('status'),waveform:$('waveform'),metrics:$('metrics')};
+  let currentFile=null, parsed=null, buffer=null, context=null, source=null;
+  let job=null;
+  const fmt=n=>Number(n).toLocaleString('ja-JP');
+  function log(s){el.log.textContent+=s+'\n';el.log.scrollTop=el.log.scrollHeight;}
+  function setStatus(s){el.status.textContent=s;}
+  function setButtons(working=false){el.play.disabled=working||!buffer;el.wav.disabled=working||!buffer;el.cancel.disabled=!working;el.stop.disabled=!source;el.file.disabled=working;el.rate.disabled=working;el.mode.disabled=working;el.recover.disabled=working;}
+  function newJob(){if(job)job.abort();job=new AbortController();setButtons(true);return job.signal;}
+  const yieldControl=()=>new Promise(resolve=>setTimeout(resolve,0));
+  function audioContext(){if(!context)context=new (window.AudioContext||window.webkitAudioContext)();return context;}
+  function stop(){if(source){const s=source;source=null;s.onended=null;try{s.stop();}catch{}try{s.disconnect();}catch{}}setButtons(Boolean(job));}
+  function cancel(){job?.abort();setStatus('キャンセル要求を受け付けました');}
+  function showInfo(p){
+    const h=p.header;
+    const values={version:h.version,channels:h.channelCount,declaredFrames:fmt(h.frameCount),readFrames:fmt(p.readFrames),
+      frameDuration:h.frameDuration+' s', duration:((Math.max(0,p.readFrames-1)*h.frameDuration/2)+(p.readFrames? h.frameDuration:0)).toFixed(3)+' s',
+      skippedFrames:p.skippedFrames,trailingBytes:fmt(p.trailingBytes)};
+    for(const [k,v] of Object.entries(values))$(k).textContent=String(v);
+  }
+  function showMetrics(s,parsedMs){
+    el.metrics.textContent=`解析索引: ${parsedMs.toFixed(1)}ms / 再合成: ${s.elapsedMs.toFixed(1)}ms / `+
+      `Component: ${fmt(s.totalComponents)} / フレーム: ${fmt(s.readFrames)} / `+
+      `音声PCM: ${(s.pcmBytes/1048576).toFixed(1)}MiB / `+
+      `Index: ${(parsed.frameOffsets.byteLength/1048576).toFixed(2)}MiB / `+
+      `Synthesis peak: ${s.peak.toFixed(6)}${s.normalized?' (ピーク正規化)':''}`;
+  }
+  function paint(ab){
+    const canvas=el.waveform;const ctx=canvas.getContext('2d');const w=canvas.width,h=canvas.height,m=h/2;
+    ctx.clearRect(0,0,w,h);ctx.strokeStyle='#485a64';ctx.beginPath();ctx.moveTo(0,m);ctx.lineTo(w,m);ctx.stroke();
+    if(!ab)return;
+    const data=ab.getChannelData(0),size=data.length;
+    ctx.strokeStyle='#60c6d2';ctx.beginPath();
+    for(let x=0;x<w;x++){
+      let start=Math.floor(x*size/w),stop=Math.max(start+1,Math.floor((x+1)*size/w));
+      let min=1,max=-1;
+      for(let i=start;i<stop;i++){const v=data[i];if(v<min)min=v;if(v>max)max=v;}
+      ctx.moveTo(x,m-max*m*.9);ctx.lineTo(x,m-min*m*.9);
+    }
+    ctx.stroke();
+  }
+  async function synthesize(signal,parsedMs=0){
+    const rate=Number(el.rate.value),mode=el.mode.value;
+    setStatus(`再合成中（${mode==='reference'?'忠実':'高速'}）`);
+    const result=await core.synthesize(parsed,rate,(c,n,r)=>audioContext().createBuffer(c,n,r),{
+      mode,signal,yieldControl,onProgress:p=>{el.progress.value=.2+.8*p;}
+    });
+    if(signal.aborted)throw Object.assign(Error('キャンセル'),{name:'AbortError'});
+    buffer=result.audio;paint(buffer);showMetrics(result.stats,parsedMs);
+    log(`再合成完了: ${result.stats.elapsedMs.toFixed(1)}ms / ${fmt(result.stats.totalComponents)} components`);
+    setStatus('完了');
+  }
+  async function load(file){
+    stop();currentFile=file;parsed=null;buffer=null;el.log.textContent='';el.metrics.textContent='';
+    el.progress.value=0;const signal=newJob();
+    let parsedMs=0;
+    try{
+      setStatus('ファイル読み込み中');log(`File: ${file.name} (${fmt(file.size)} bytes)`);
+      const array=await file.arrayBuffer();
+      if(signal.aborted)throw Object.assign(Error('キャンセル'),{name:'AbortError'});
+      const start=performance.now();setStatus('フレームの索引作成中');
+      parsed=await core.parse(array,{signal,recover:el.recover.checked,yieldControl,onProgress:p=>{el.progress.value=p*.2;}});
+      parsedMs=performance.now()-start;showInfo(parsed);
+      log(`Index: ${parsed.readFrames}/${parsed.header.frameCount} frames, skipped=${parsed.skippedFrames}, remaining=${parsed.trailingBytes} bytes`);
+      await synthesize(signal,parsedMs);
+    }catch(e){if(e.name==='AbortError')setStatus('キャンセル');else{setStatus('エラー');log('ERROR: '+e.message);console.error(e);}}
+    finally{if(job?.signal===signal)job=null;setButtons();}
+  }
+  async function resynthesize(){if(!parsed)return;stop();buffer=null;el.progress.value=.2;const signal=newJob();
+    try{await synthesize(signal);}catch(e){if(e.name==='AbortError')setStatus('キャンセル');else{setStatus('エラー');log('ERROR: '+e.message);console.error(e);}}
+    finally{if(job?.signal===signal)job=null;setButtons();}
+  }
+  async function play(){if(!buffer)return;stop();
+    try{const ctx=audioContext();if(ctx.state==='suspended')await ctx.resume();
+      const src=ctx.createBufferSource();src.buffer=buffer;src.connect(ctx.destination);source=src;
+      src.onended=()=>{if(source===src){source=null;setButtons();}};
+      src.start();setButtons();setStatus('再生中');
+    }catch(e){log('再生エラー: '+e.message);stop();}
+  }
+  function wavHeader(channels,rate,frames){
+    const dataBytes=channels*frames*4;
+    if(dataBytes>0xFFFFFFFF-36)throw Error('WAV RIFF 4GiB上限超過');
+    const buf=new ArrayBuffer(44),dv=new DataView(buf);let p=0;
+    const tag=s=>{for(let i=0;i<s.length;i++)dv.setUint8(p++,s.charCodeAt(i));};
+    tag('RIFF');dv.setUint32(p,36+dataBytes,true);p+=4;tag('WAVE');tag('fmt ');
+    dv.setUint32(p,16,true);p+=4;dv.setUint16(p,3,true);p+=2;dv.setUint16(p,channels,true);p+=2;
+    dv.setUint32(p,rate,true);p+=4;dv.setUint32(p,rate*channels*4,true);p+=4;
+    dv.setUint16(p,channels*4,true);p+=2;dv.setUint16(p,32,true);p+=2;
+    tag('data');dv.setUint32(p,dataBytes,true);return buf;
+  }
+  function* wavChunks(ab){
+    const c=ab.numberOfChannels,n=ab.length,streams=Array.from({length:c},(_,i)=>ab.getChannelData(i));
+    yield wavHeader(c,ab.sampleRate,n);
+    const FRAMES_PER_CHUNK=32768;
+    for(let base=0;base<n;base+=FRAMES_PER_CHUNK){
+      const count=Math.min(FRAMES_PER_CHUNK,n-base),b=new ArrayBuffer(count*c*4),d=new DataView(b);
+      let p=0;for(let i=0;i<count;i++)for(let j=0;j<c;j++){d.setFloat32(p,streams[j][base+i],true);p+=4;}
+      yield b;
+    }
+  }
+  async function exportWav(){if(!buffer)return;
+    const base=(currentFile?.name||'output.kasf').replace(/\.kasf$/i,'')||'output';
+    try{
+      if(typeof window.showSaveFilePicker==='function'){
+        let handle;
+        try{handle=await window.showSaveFilePicker({suggestedName:base+'.wav',types:[{description:'WAV (32bit float)',accept:{'audio/wav':['.wav']}}]});}
+        catch(e){if(e.name==='AbortError')return;throw e;}
+        const stream=await handle.createWritable();
+        try{for(const chunk of wavChunks(buffer))await stream.write(chunk);await stream.close();log('WAV逐次保存完了');}
+        catch(e){await stream.abort();throw e;}
+      } else {
+        const blob=new Blob(Array.from(wavChunks(buffer)),{type:'audio/wav'});
+        const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=base+'.wav';a.click();
+        setTimeout(()=>URL.revokeObjectURL(url),2000);log('WAV出力完了 (Blob)');
+      }
+    }catch(e){log('WAV保存エラー: '+e.message);console.error(e);}
+  }
+  el.drop.addEventListener('click',()=>{if(!job)el.file.click();});
+  el.file.addEventListener('change',()=>{if(el.file.files?.[0])load(el.file.files[0]);});
+  el.drop.addEventListener('dragover',e=>{e.preventDefault();el.drop.classList.add('dragover');});
+  el.drop.addEventListener('dragleave',()=>el.drop.classList.remove('dragover'));
+  el.drop.addEventListener('drop',e=>{e.preventDefault();el.drop.classList.remove('dragover');if(!job&&e.dataTransfer.files?.[0])load(e.dataTransfer.files[0]);});
+  el.play.addEventListener('click',play);el.stop.addEventListener('click',()=>{stop();setStatus('停止');});
+  el.cancel.addEventListener('click',cancel);el.wav.addEventListener('click',exportWav);
+  el.rate.addEventListener('change',resynthesize);el.mode.addEventListener('change',resynthesize);
+  setButtons();setStatus('KASFファイルを選択してください');
+})();
+
+</script>
 
 </body>
 </html>
