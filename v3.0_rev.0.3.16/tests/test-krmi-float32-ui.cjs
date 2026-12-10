@@ -1,0 +1,13 @@
+'use strict';
+const fs=require('node:fs');
+const assert=require('node:assert/strict');
+const html=fs.readFileSync(process.argv[2]||require('node:path').join(__dirname,'..','KASF-v3.0-Rev0.2.16.html'),'utf8');
+const panel=html.slice(html.indexOf('<section class="panel" id="krmPanel">'),html.indexOf('<section class="panel" id="krmExternalStage11Panel">'));
+assert.match(panel,/IEEE Float32 WAVはKRM-IF v0\.3/,'KRM panel must explain the Float32 v0.3 route');
+assert.match(panel,/KRM_IF_V03\.captureWavBytes\(sourceBytes,baseBytes/,'Float32 WAV pair must use the lossless v0.3 writer');
+assert.match(panel,/KRM_IF_V03\.verifyContainer\(parsed\)/,'Float32 v0.3 output must be verified before download');
+assert.match(panel,/KRM_IF_V03\.restoreWav\(verified\.result\)/,'v0.3 restore must use the Float32 bit-exact decoder');
+assert.match(panel,/KRM_BROWSER_TRIAL\.capture\(sourceBytes,baseBytes/,'Integer PCM must retain the legacy v0.2 route');
+assert.match(panel,/formatVersion==='0\.3'/,'verification and restore must branch on container version');
+assert.match(panel,/Source\/Baseは両方ともIEEE Float32 WAV/,'mixed integer/float pairs must be rejected explicitly');
+console.log('PASS KRM Browser UI routes matching IEEE Float32 WAVs to v0.3 and integer PCM WAVs to v0.2, with version-aware verify/restore');
