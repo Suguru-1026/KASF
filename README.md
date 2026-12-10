@@ -13,7 +13,7 @@ Note: The HTML interface is currently available in Japanese only.
 
 ### KASF Generator
 - [Generator v2.0 — Published page (page identifies itself as Rev.0.9.20 + OPFS Manager)](https://suguru-1026.github.io/KASF/v2.0_rev.0.9.21/)
-- [Generator v3.0 — Public Web build (Rev.0.2.16)](https://suguru-1026.github.io/KASF/v3.0/Rev.0.2.2/)
+- [Generator v3.0 — Public Web build (Rev.0.2.16)](https://suguru-1026.github.io/KASF/v3.0_rev.0.3.16/)
 
 ---
 # 1. Project Overview
