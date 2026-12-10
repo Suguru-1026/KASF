@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KRM Stage11/12 Browser Workbench — JS Port 0.1.1</title>
+<style>
+:root{color-scheme:dark;--bg:#10141b;--panel:#1a2230;--panel2:#202b3b;--text:#e8edf5;--muted:#9aa9bc;--line:#344258;--accent:#7db5ff;--ok:#69d39b;--warn:#f0c36b;--bad:#ff8585}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 system-ui,-apple-system,"Noto Sans JP",sans-serif}header{padding:20px clamp(16px,4vw,42px);border-bottom:1px solid var(--line);background:#141b26}h1{font-size:21px;margin:0 0 5px}h2{font-size:16px;margin:0 0 12px}p{margin:6px 0;color:var(--muted)}main{max-width:1500px;margin:auto;padding:16px;display:grid;grid-template-columns:minmax(270px,350px) minmax(0,1fr);gap:14px}section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px;min-width:0}.field{display:grid;gap:5px;margin:10px 0}.field label{font-weight:650;color:#cbd6e4}.field input,.field select{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:9px}.buttons{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.btn{border:1px solid var(--line);border-radius:8px;background:#29374b;color:var(--text);padding:9px 12px;font-weight:650;cursor:pointer}.btn.primary{background:#315f91;border-color:#477eb6}.btn:disabled{opacity:.45;cursor:not-allowed}.status{padding:10px;border-radius:8px;background:var(--panel2);margin:10px 0;color:var(--muted);white-space:pre-wrap}.status.ok{color:var(--ok)}.status.warn{color:var(--warn)}.status.bad{color:var(--bad)}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.stat{background:var(--panel2);border-radius:8px;padding:10px}.stat strong{font-size:20px;display:block;font-variant-numeric:tabular-nums}.stat span{font-size:11px;color:var(--muted)}canvas{width:100%;height:auto;background:#0c1119;border:1px solid var(--line);border-radius:8px;image-rendering:pixelated}.legend{display:flex;flex-wrap:wrap;gap:10px;color:var(--muted);font-size:12px;margin:8px 0}.swatch{display:inline-block;width:10px;height:10px;margin-right:4px;border-radius:2px}.log{max-height:300px;overflow:auto;background:#0d131c;border:1px solid var(--line);border-radius:8px;padding:10px;font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap}.wide{grid-column:1/-1}.note{font-size:12px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}table{width:100%;border-collapse:collapse;font-size:12px}td,th{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}th{color:#cbd6e4}.danger{color:var(--warn)}@media(max-width:850px){main{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+</style></head><body>
+<header><h1>KRM Stage11/12 Browser Workbench</h1><p>Stage11 normalized JSON Viewer + Draft 0.5準拠 Stage12-A〜D / Rollback / Replay</p></header>
+<main>
+<section><h2>入力・実行条件</h2>
+<div class="field"><label for="input">正規化Stage11 JSON</label><input id="input" type="file" accept=".json,.json.gz,application/json,application/gzip"></div>
+<p class="note">対応：krm-stage11-normalized-1.0 / 1.1（通常JSON・gzip圧縮JSON）。Stage11のNPZ・WAV・独自形式を直接読み込む機能ではありません。</p>
+<div class="field"><label for="tg">最大時間ギャップ (frame)</label><input id="tg" type="number" min="0" max="8" value="2"></div>
+<div class="field"><label for="fg">最大周波数ギャップ (bin)</label><input id="fg" type="number" min="0" max="8" value="2"></div>
+<div class="field"><label for="score">Bridge score下限</label><input id="score" type="number" min="0" max="1" step="0.01" value="0.60"></div>
+<div class="field"><label><input id="s1" type="checkbox" checked style="width:auto"> S1 bridging (12-B4) を有効化</label></div>
+<div class="buttons"><button class="btn primary" id="run" disabled>Stage12実行</button><button class="btn" id="replay" disabled>Replay</button></div>
+<hr style="border:0;border-top:1px solid var(--line)">
+<h2>Rollback</h2><div class="field"><label for="target">対象領域（空欄＝全体Rollback）</label><select id="target" disabled><option value="">全体Rollback</option></select></div>
+<div class="buttons"><button class="btn" id="rollback" disabled>Rollback実行</button><button class="btn" id="download" disabled>結果JSONを書き出す</button></div>
+<p class="note danger">Dedicated Worker対応環境（HTTP/HTTPS）では解析を別スレッドで実行します。file://ではブラウザー制約によりMain threadへフォールバックします。Worker化はUI停止を抑えますが、解析RAM自体は削減せず、ハードメモリ上限も保証しません。初期上限：S2/S3合計150,000セル。gzip JSONの展開後データもメモリへ読み込むため、大規模入力にはPython版Stage12を推奨します。</p>
+</section>
+<section><h2>解析結果</h2><div class="stats"><div class="stat"><strong id="active">—</strong><span>Active cells</span></div><div class="stat"><strong id="original">—</strong><span>12-A original regions</span></div><div class="stat"><strong id="merged">—</strong><span>Final regions</span></div><div class="stat"><strong id="bridges">—</strong><span>Accepted bridge edges</span></div></div>
+<div id="status" class="status">Stage11正規化JSONを選択してください。</div><canvas id="map" width="1100" height="480"></canvas><div class="legend"><span><i class="swatch" style="background:#53647b"></i>S0</span><span><i class="swatch" style="background:#e0b85d"></i>S1</span><span><i class="swatch" style="background:#4d9be6"></i>S2</span><span><i class="swatch" style="background:#e36f79"></i>S3</span><span><i class="swatch" style="background:#111923"></i>INVALID</span><span><i class="swatch" style="background:#b79be8"></i>領域境界</span></div>
+</section>
+<section class="wide" id="stage11Viewer"><h2>Stage11 Normalized JSON Viewer — 入力プレビュー</h2>
+<div class="stats"><div class="stat"><strong id="s11active">—</strong><span>S2 + S3 Active cells</span></div><div class="stat"><strong id="s11frames">—</strong><span>Frames</span></div><div class="stat"><strong id="s11bins">—</strong><span>Frequency bins</span></div><div class="stat"><strong id="s11channel">—</strong><span>Channel</span></div></div>
+<div id="s11summary" class="status">Stage11正規化JSONを選択すると、ここに入力データのプレビューを表示します。</div>
+<canvas id="stage11Map" width="1100" height="330"></canvas><div class="legend"><span><i class="swatch" style="background:#53647b"></i>S0</span><span><i class="swatch" style="background:#e0b85d"></i>S1</span><span><i class="swatch" style="background:#4d9be6"></i>S2</span><span><i class="swatch" style="background:#e36f79"></i>S3</span></div>
+<details><summary>Stage11 input_manifest を表示</summary><pre id="s11Manifest" class="log">未読込</pre></details></section>
+<section class="wide"><h2>分類・特徴量</h2><div id="features" class="note">未実行</div></section>
+<section class="wide"><h2>Merge Event / Validation Log</h2><div id="log" class="log">待機中。</div></section>
+</main>
+<script src="stage12-engine.js"></script>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+let inputData=null,inputPreview=null,inputReady=false,workerMode=false,lastResult=null,viewResult=null,worker=null,workerSeq=0;
+const workerPending=new Map();
+function getWorker(){
+  if(location.protocol==='file:'||!('Worker' in window))return null;
+  if(worker)return worker;
+  try{
+    worker=new Worker('stage12-worker.js');
+    worker.onmessage=e=>{const m=e.data||{},p=workerPending.get(m.id);if(!p)return;workerPending.delete(m.id);m.ok?p.resolve(m.result):p.reject(new Error(m.error||'Worker error'))};
+    worker.onerror=e=>{for(const p of workerPending.values())p.reject(new Error('Worker load/runtime error: '+(e.message||'unknown')));workerPending.clear();worker=null};
+    return worker;
+  }catch(_){worker=null;return null}
+}
+function callWorker(op,payload,transfer=[]){
+  const w=getWorker();if(!w)return null;
+  return new Promise((resolve,reject)=>{const id=++workerSeq;workerPending.set(id,{resolve,reject});try{w.postMessage({id,op,...payload},transfer)}catch(err){workerPending.delete(id);reject(err)}});
+}
+const status=(s,kind='')=>{$('status').textContent=s;$('status').className='status '+kind};
+function drawStage11Viewer(preview){
+  const canvas=$('stage11Map'),ctx=canvas.getContext('2d');
+  if(!preview){ctx.clearRect(0,0,canvas.width,canvas.height);$('s11active').textContent='—';$('s11frames').textContent='—';$('s11bins').textContent='—';$('s11channel').textContent='—';$('s11summary').textContent='Stage11 JSONを読み込むとプレビューを表示します。';$('s11Manifest').textContent='—';return;}
+  const m=preview?.input_manifest||preview;if(!m)return;
+  const frames=Number(m.frame_count)||0,bins=Number(m.bin_count)||0,showFrames=Math.min(frames,160),showBins=Math.min(bins,96);
+  const cells=new Map();for(const [f,b,st] of (preview.preview_cells||[]))cells.set(`${f},${b}`,st);
+  const colors={S0:'#53647b',S1:'#e0b85d',S2:'#4d9be6',S3:'#e36f79'};ctx.clearRect(0,0,canvas.width,canvas.height);
+  const left=46,top=12,w=(canvas.width-left-10)/Math.max(1,showFrames),h=(canvas.height-top-24)/Math.max(1,showBins);
+  for(let f=0;f<showFrames;f++)for(let b=0;b<showBins;b++){const st=cells.get(`${f},${b}`)||((preview.schema_version||m.schema_version||'').endsWith('1.1')?'S0':'INVALID');ctx.fillStyle=colors[st]||'#111923';ctx.fillRect(left+f*w+.3,top+(showBins-1-b)*h+.3,Math.max(1,w-.6),Math.max(1,h-.6));}
+  ctx.strokeStyle='#53647b';ctx.strokeRect(left,top,w*showFrames,h*showBins);
+  const cc=preview.class_counts||{},active=preview.active_cells??((cc.S2||0)+(cc.S3||0));$('s11active').textContent=Number(active).toLocaleString();$('s11frames').textContent=frames.toLocaleString();$('s11bins').textContent=bins.toLocaleString();$('s11channel').textContent=String(m.channel_id??'—');
+  $('s11summary').textContent=`${preview.schema_version||'normalized JSON'} / ${m.sample_rate||'—'} Hz / ${Number(m.source_sample_count||0).toLocaleString()} samples / ${frames.toLocaleString()} × ${bins.toLocaleString()} grid
+S0 ${(cc.S0??'—').toLocaleString?.()??cc.S0} · S1 ${(cc.S1??'—').toLocaleString?.()??cc.S1} · S2 ${(cc.S2??'—').toLocaleString?.()??cc.S2} · S3 ${(cc.S3??'—').toLocaleString?.()??cc.S3}
+Canvas preview: first ${showFrames} frames × first ${showBins} frequency bins. Stage11 input data is not modified.`;
+  $('s11Manifest').textContent=JSON.stringify(preview.input_manifest||m,null,2);
+}
+function draw(result){
+  const c=$('map'),ctx=c.getContext('2d'),m=inputPreview||inputData?.input_manifest;
+  if(!m)return;
+  const frames=Math.min(m.frame_count,160),bins=Math.min(m.bin_count,96),left=48,top=14,w=(c.width-left-12)/Math.max(1,frames),h=(c.height-top-30)/Math.max(1,bins);
+  ctx.clearRect(0,0,c.width,c.height);
+  const idx=new Map();result.merged_regions.forEach((r,i)=>{for(const run of r.observed_shape_rle)for(let b=run[1];b<run[2];b++)idx.set(`${run[0]},${b}`,i)});
+  const states=new Map();
+  if(inputPreview){for(const [f,b,st] of inputPreview.preview_cells)states.set(`${f},${b}`,st)}
+  else for(const [key,rec] of Object.entries(inputData.cells))states.set(key,rec.state);
+  const implicit=(inputPreview?.schema_version||inputData?.schema_version||'').endsWith('1.1')?'S0':'INVALID';
+  const colors=['#b79be8','#8bd6bd','#ffce83','#f4a2c0','#8db7ff'];
+  for(let f=0;f<frames;f++)for(let b=0;b<bins;b++){
+    const st=states.get(`${f},${b}`)||implicit,x=left+f*w,y=top+(bins-1-b)*h;
+    ctx.fillStyle=st==='S0'?'#53647b':st==='S1'?'#e0b85d':st==='S2'?'#4d9be6':st==='S3'?'#e36f79':'#111923';
+    ctx.fillRect(x+.5,y+.5,Math.max(1,w-1),Math.max(1,h-1));
+    const i=idx.get(`${f},${b}`);if(i!==undefined){ctx.strokeStyle=colors[i%colors.length];ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,Math.max(1,w-1),Math.max(1,h-1))}
+  }
+  ctx.strokeStyle='#53647b';ctx.strokeRect(left,top,w*frames,h*bins);
+}
+function render(r){
+  viewResult=r;$('active').textContent=r.validation.active_input_cells.toLocaleString();$('original').textContent=r.validation.original_region_count.toLocaleString();$('merged').textContent=r.validation.active_region_count.toLocaleString();$('bridges').textContent=r.merge_events.filter(e=>e.status==='accepted_edge'||e.status==='accepted').length.toLocaleString();
+  const options=['<option value="">全体Rollback</option>',...r.merged_regions.map(x=>`<option value="${x.region_id}">${x.region_id} (${x.observed_cell_count} cells)</option>`)];$('target').innerHTML=options.join('');$('target').disabled=false;$('rollback').disabled=false;$('download').disabled=false;
+  const rows=r.features.slice(0,200).map((f,i)=>{const c=r.classifications[i];return `<tr><td>${f.region_id}</td><td>${f.observed_cell_count}</td><td>${f.duration_s.toFixed(4)}</td><td>${f.bandwidth_hz.toFixed(2)}</td><td>${c.labels.join(', ')}</td><td>${Object.entries(c.scores).map(([k,v])=>k+': '+(v===null?'null':v.toFixed(3))).join('<br>')}</td></tr>`});
+  $('features').innerHTML=`<p>最大200領域を表示（全${r.features.length.toLocaleString()}領域）。スコアは確率ではなくheuristic fit score。</p><table><thead><tr><th>ID</th><th>Cells</th><th>Duration s</th><th>Bandwidth Hz</th><th>Labels</th><th>Scores</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+  const lines=r.merge_events.map(e=>`${e.event_id||'-'} ${e.stage} ${e.status} ${e.reason_code||''} ${e.input_region_ids?.join(',')||''} ${e.output_region_id||''} score=${e.bridge_score??''}`).join('\n');
+  $('log').textContent=`run=${r.run_manifest.run_id}\nresult_hash=${r.run_manifest.canonical_result_hash}\ncell_conservation=${r.validation.cell_conservation}\nraw_pcm_mutated=${r.validation.raw_pcm_mutated}\n\n${lines||'Merge Eventなし'}`;
+  draw(r);
+}
+async function execute(isReplay=false){
+  try{
+    if(!inputReady)throw Error('入力JSONがありません');
+    const active=inputPreview?inputPreview.active_cells:Object.values(inputData.cells).filter(v=>v.state==='S2'||v.state==='S3').length;
+    if(active>150000)throw Error(`ブラウザー版の安全上限を超過：${active} active cells / 150000。Pythonバックエンドを使用してください。`);
+    const cfg={max_time_gap_frames:+$('tg').value,max_frequency_gap_bins:+$('fg').value,bridge_score_min:+$('score').value,s1_bridge_enabled:$('s1').checked};
+    status('Stage12-A〜Dを実行中…');$('run').disabled=$('replay').disabled=$('rollback').disabled=$('download').disabled=true;
+    const op=isReplay?'replay':'run';
+    const pending=workerMode?callWorker(op,{config:cfg}):null;
+    if(workerMode&&!pending)throw Error('Worker接続が失われました。Workbenchを再読み込みして入力し直してください。');
+    const r=pending?await pending:(isReplay?await KRM_STAGE12.replay(inputData,cfg):await KRM_STAGE12.run(inputData,cfg));
+    lastResult=r;render(r);$('replay').disabled=false;
+    status(`PASS：${r.validation.active_input_cells.toLocaleString()} active cells / ${r.validation.original_region_count.toLocaleString()} original regions / ${r.validation.active_region_count.toLocaleString()} final regions。Cell conservation=${r.validation.cell_conservation}。\n実行方式：${workerMode?'Dedicated Worker（入力はWorker側保持）':'Main thread (file:// または Worker 非対応)'}`,'ok');
+  }catch(e){status('実行失敗：'+(e?.message||e),'bad');$('log').textContent=e.stack||String(e)}
+  finally{$('run').disabled=!inputReady;$('replay').disabled=!lastResult;$('rollback').disabled=!lastResult;$('download').disabled=!lastResult}
+}
+$('input').addEventListener('change',async e=>{
+  const f=e.target.files?.[0];if(!f)return;
+  try{
+    status('JSON読み込み・入力検証中…');lastResult=null;viewResult=null;inputReady=false;inputData=null;inputPreview=null;workerMode=false;drawStage11Viewer(null);$('s11summary').textContent='JSON検証中…';$('s11Manifest').textContent='読み込み中';
+    const compressed=f.name.toLowerCase().endsWith('.gz');
+    let jsonText;
+    if(compressed){
+      if(typeof DecompressionStream!=='function')throw Error('このブラウザーはgzip展開に対応していません');
+      const stream=f.stream().pipeThrough(new DecompressionStream('gzip'));
+      jsonText=await new Response(stream).text();
+    }else jsonText=await f.text();
+    const w=getWorker();
+    if(w){
+      const buffer=new TextEncoder().encode(jsonText).buffer;
+      const loaded=await callWorker('load',{buffer},[buffer]);
+      inputPreview=loaded.preview;workerMode=true;
+    }else{
+      const d=JSON.parse(jsonText);KRM_STAGE12.validateInput(d);inputData=d;
+      const classCounts={S0:0,S1:0,S2:0,S3:0};for(const rec of Object.values(d.cells)){if(classCounts[rec.state]!==undefined)classCounts[rec.state]++;}
+      if((d.schema_version||'').endsWith('1.1'))classCounts.S0+=Math.max(0,d.input_manifest.frame_count*d.input_manifest.bin_count-Object.keys(d.cells).length);
+      inputPreview={schema_version:d.schema_version,input_manifest:d.input_manifest,active_cells:classCounts.S2+classCounts.S3,class_counts:classCounts,preview_cells:Object.entries(d.cells).flatMap(([k,v])=>{const [fr,bin]=k.split(',').map(Number);return fr<160&&bin<96?[[fr,bin,v.state]]:[]})};
+    }
+    inputReady=true;drawStage11Viewer(inputPreview);$('run').disabled=false;$('replay').disabled=$('rollback').disabled=$('download').disabled=true;
+    status(`入力PASS：${inputPreview.schema_version}\nGrid ${inputPreview.frame_count} × ${inputPreview.bin_count}\nChannel ${inputPreview.channel_id} / ${inputPreview.sample_rate} Hz\n解析対象：${inputPreview.active_cells.toLocaleString()} active cells\n圧縮：${compressed?'gzip 展開済み':'なし'}\n読込方式：${workerMode?'WorkerへArrayBuffer転送':'Main thread'}`,'ok');
+  }catch(err){inputData=null;inputPreview=null;inputReady=false;$('run').disabled=true;status('入力拒否：'+err.message,'bad')}
+});
+$('run').onclick=()=>execute(false);$('replay').onclick=()=>execute(true);
+$('rollback').onclick=async()=>{
+  try{
+    if(!lastResult)throw Error('先にStage12を実行してください');const target=$('target').value||null;
+    const pending=workerMode?callWorker('rollback',{result:lastResult,target}):null;
+    if(workerMode&&!pending)throw Error('Worker接続が失われました。Workbenchを再読み込みしてください。');
+    const r=pending?await pending:await KRM_STAGE12.rollback(inputData,lastResult,target);render(r);$('rollback').disabled=true;
+    status(`Rollback完了：${target||'全体'}。元のStage12結果は変更せず、Rollback viewを生成しました。Replayまたは再実行でRollbackを再有効化できます。`,'ok');
+  }catch(e){status('Rollback失敗：'+e.message,'bad')}
+};
+$('download').onclick=()=>{if(!viewResult)return;const blob=new Blob([JSON.stringify(viewResult,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='krm_stage12_js_result.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)};
+})();
+</script></body></html>
