@@ -1,9 +1,9 @@
 # KAS(KASF)
 ## Kinoko Audio Structure (File)
-*Experimental Audio Encoding, Compression and Reconstruction Project*
+*Experimental Audio Encoding and Reconstruction Project*
 
 > Project documentation / README
-> Documentation date: 2026-11-22
+> Documentation date: 2026-12-10
 
 ## Web Tools
 Note: The HTML interface is currently available in Japanese only.
@@ -13,14 +13,14 @@ Note: The HTML interface is currently available in Japanese only.
 
 ### KASF Generator
 - [Generator v2.0 — Published page (page identifies itself as Rev.0.9.20 + OPFS Manager)](https://suguru-1026.github.io/KASF/v2.0_rev.0.9.21/)
-- [Generator v3.0 — Public Web build (Rev.0.2.2)](https://suguru-1026.github.io/KASF/v3.0/Rev.0.2.2/)
+- [Generator v3.0 — Public Web build (Rev.0.2.16)](https://suguru-1026.github.io/KASF/v3.0/Rev.0.2.2/)
 
 ---
 # 1. Project Overview
 
 KASF is an experimental audio encoding and reconstruction project.
 
-Its primary objective is to represent audio through frequency-domain components rather than relying exclusively on conventional PCM sample storage.
+Its primary objective is to analyze and reconstruct audio using frequency-domain components rather than relying exclusively on conventional PCM sample processing.
 
 The project explores:
 - Frequency-domain audio analysis
@@ -28,7 +28,6 @@ The project explores:
 - Predictive component tracking
 - Frequency, amplitude and phase representation
 - Phase continuity and reconstruction
-- Audio compression and storage efficiency
 - Parallel processing
 - Reliable intermediate storage and recovery
 
@@ -42,17 +41,20 @@ KASF is developed incrementally, with experimental revisions, regression testing
 | KASF v2.0 | Fixed baseline |
 | KASF v2.0 Rev.0.9.21 | Official fixed baseline |
 | KASF v3.0 | Active development |
-| KASF v3.0 Rev.0.2.12 | Latest internal development revision |
+| KASF v3.0 internal development | Current revision: Rev.0.3.18 |
+| KASF v3.0 Rev.0.2.16 | Revision documented by this package |
 | KASF v3.0 Web Generator | Public Web build: Rev.0.2.2 |
 | KRM v1.1.0 | Canonical KRM reference package; independently versioned |
 
-**Current development target:** KASF v3.0 Rev.0.2.12
+**Current internal development revision:** KASF v3.0 Rev.0.3.18
+
+**Package revision documented by this README:** KASF v3.0 Rev.0.2.16
 
 **Latest fixed v2.0 baseline:** KASF v2.0 Rev.0.9.21
 
 **Current public v3.0 Web build:** KASF v3.0 Rev.0.2.2
 
-The latest internal development revision and the public Web build are tracked separately. The public Web build has not been updated to every internal development revision.
+This README documents the Rev.0.2.16 package snapshot. Internal development and the public Web build are tracked separately; the public Web build has not been updated to every internal development revision.
 
 ---
 # 2. Project Architecture
@@ -148,9 +150,7 @@ An early v1 test processed approximately 249 seconds of stereo audio.
 | Average components | 26.13 / channel / frame |
 | Component size | 6 bytes |
 
-This demonstrated that the original representation could reconstruct audio, but it was not consistently storage-efficient.
-
-The difference between original and encoded sizes motivated further compression research.
+This demonstrated that the original representation could reconstruct audio. The recorded file sizes are historical measurements, not project targets; development evaluation focuses on reconstruction behavior and signal fidelity.
 
 ---
 # 4. KASF v2.0 — Advanced Encoding Generation
@@ -336,44 +336,28 @@ These tests included simulated OPFS behavior.
 A full real-device long-duration verification was not completed as part of the baseline validation.
 
 ---
-# 6. Performance and Compression Evaluation
+# 6. Processing and Reconstruction Evaluation
 
-KASF evaluates compression through both storage efficiency and reconstruction quality.
-
-A smaller output file is not sufficient evidence of a successful encoding method.
+KASF development is evaluated primarily through signal analysis, reconstruction behavior and implementation reliability. File-size reduction and compression ratio are not project objectives.
 
 The following measurements are relevant:
 
-- Input size
-- Output size
-- Compression ratio
 - Frequency response
 - Reconstruction error
 - Phase consistency
 - Perceptual audio quality
+- Transient preservation
 - Processing time
 - Memory consumption
 - Storage reliability
 
-## 6.1 Historical v2 Test
+## 6.1 Historical v2 Reconstruction Test
 
-A historical test used a stereo WAV file with the following characteristics:
+A historical test used a stereo WAV file with a 48 kHz sample rate, two channels and a duration of 249.38 seconds.
 
-| Parameter | Value |
-|---|---:|
-| Sample rate | 48 kHz |
-| Channels | 2 |
-| Duration | 249.38 seconds |
-| WAV size | 87.3 MB |
-| KASF size | 77.6 MB |
+The tested reconstruction exhibited audible differences, including muffled sound and weaker bass reproduction.
 
-The encoded file was smaller than the original WAV.
-
-However, the tested reconstruction exhibited audible differences, including muffled sound and weaker bass reproduction.
-
-This is a historical experimental result, not a guaranteed performance figure for Rev.0.9.21.
-
-The compression ratio alone does not establish perceptual transparency.
+This is a historical experimental result, not a guaranteed performance figure for Rev.0.9.21. The result is retained as a reconstruction-quality reference, not as a file-size or compression target.
 
 ---
 # 7. File Format and Compatibility
@@ -438,26 +422,44 @@ These integrations apply to the KASF v3 development line and do not imply that K
 ---
 # 9. KASF v3.0 — Current Development
 
-**Current internal development revision: KASF v3.0 Rev.0.2.13**
+**Current internal development revision: KASF v3.0 Rev.0.3.18**
+
+**Revision documented by this package: KASF v3.0 Rev.0.2.16**
 
 **Development started:** 2026-11-17
 
-**Current public Web build:** Rev.0.2.2 (tracked separately from the latest internal development revision)
+**Rev.0.2.16 package completed:** 2026-11-29
+
+**Current public Web build documented here:** Rev.0.2.2 (tracked separately from the internal package)
 
 KASF v3.0 represents the next major development generation.
 
 The v2.0 baseline remains fixed and available as the reference implementation.
 
-### Current Development Areas
+### Rev.0.2.16 Package Scope
 
 - Preserve KASF v1 binary output and Reader compatibility where applicable.
 - Maintain the v3 storage layer and its independently tracked baseline.
 - Integrate browser-side KRM input and Stage11 / Stage12 processing paths.
-- Support chunk-based validation and reading for KRM-IF v0.1 / v0.2.
+- Support block-based KRM-IF reading and validation.
 - Provide Stage11 normalized JSON generation and Workbench preview.
 - Keep the Stage11 standard profile distinguishable from experimental segmented full-range analysis.
 - Keep KCP compatibility handling explicit when transferring or resuming work across v2/v3 revisions.
 - Keep the user-facing layout aligned with the public Rev.0.2.2 interface while retaining newer internal processing controls.
+- Generate and restore Float32 KRM-IF v0.3 data while retaining the integer PCM KRM-IF v0.2 path.
+- Reject unsupported mixed-format input rather than silently combining incompatible representations.
+- Correct the HTML, KCP, test, README, and Manifest version inconsistencies identified in the preceding revision.
+
+### Rev.0.2.16 Verification Status
+
+The recorded package checks passed:
+
+- Stage11: 9/9 tests
+- Stage12: 19/19 tests
+- KRM: 121/121 tests
+- ZIP integrity and SHA-256 checks
+
+Subsequent validation has also completed Chromebook physical-device testing and end-to-end verification in the target browser environment.
 
 ### KCP and Cross-Version Compatibility
 
@@ -560,6 +562,9 @@ Implemented, tested, experimentally evaluated and planned features must remain d
 | 2026-11-17 | v3.0 Rev.0.1.0 development started |
 | 2026-11-22 | v3.0 internal development reached Rev.0.2.12 |
 | 2026-11-22 | KRM-IF block-based input and Stage11 normalized JSON Workbench integration documented |
+| 2026-11-29 | v3.0 Rev.0.2.16 completed with Float32 KRM-IF v0.3 generation/restoration and integer PCM v0.2 coexistence |
+| 2026-11-29 | Rev.0.2.16 automated test suites and ZIP/SHA-256 checks passed |
+| 2026-12-10 | Current internal development revision identified as Rev.0.3.18; Chromebook physical-device and target-browser verification completed |
 
 ---
 # 13. Terminology
@@ -588,8 +593,9 @@ Testing was conducted using ChatGPT.
 ---
 **KASF Project Documentation**
 
-Version: README Draft 3
-Documentation date: 2026-11-22
-Current development: KASF v3.0 Rev.0.2.12
-Current public v3.0 Web build: Rev.0.2.2
+Version: README Draft 4
+Documentation date: 2026-12-10
+Current internal development revision: KASF v3.0 Rev.0.3.18
+Package revision documented: KASF v3.0 Rev.0.2.16
+Public v3.0 Web build documented: Rev.0.2.2
 Fixed reference: KASF v2.0 Rev.0.9.21
