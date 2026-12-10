@@ -1,0 +1,77 @@
+{
+  "engine_baseline": "KRM-Stage12-JS-0.1.0 (unmodified Rev.0.2.6 archive)",
+  "engine_optimized": "KRM-Stage12-JS-0.1.1 (Rev.0.2.7)",
+  "runtime": "Node.js v22.16.0",
+  "platform": "linux x64",
+  "active_cells": 150000,
+  "repetitions_per_case": 3,
+  "cases": [
+    {
+      "name": "contiguous-single-region",
+      "output_regions": 1,
+      "baseline_elapsed_ms": [
+        2105,
+        2000,
+        1897
+      ],
+      "optimized_elapsed_ms": [
+        1381,
+        1871,
+        1499
+      ],
+      "baseline_peak_rss_kib": [
+        208808,
+        208212,
+        225588
+      ],
+      "optimized_peak_rss_kib": [
+        178120,
+        168864,
+        178908
+      ],
+      "median_baseline_elapsed_ms": 2000,
+      "median_optimized_elapsed_ms": 1499,
+      "median_baseline_peak_rss_kib": 208808,
+      "median_optimized_peak_rss_kib": 178120,
+      "median_peak_rss_reduction_percent": 14.7,
+      "median_elapsed_reduction_percent": 25.1
+    },
+    {
+      "name": "fragmented-3000-regions",
+      "output_regions": 3000,
+      "baseline_elapsed_ms": [
+        2338,
+        2460,
+        2092
+      ],
+      "optimized_elapsed_ms": [
+        1362,
+        1681,
+        1535
+      ],
+      "baseline_peak_rss_kib": [
+        217956,
+        214984,
+        202652
+      ],
+      "optimized_peak_rss_kib": [
+        181752,
+        217308,
+        186976
+      ],
+      "median_baseline_elapsed_ms": 2338,
+      "median_optimized_elapsed_ms": 1535,
+      "median_baseline_peak_rss_kib": 214984,
+      "median_optimized_peak_rss_kib": 186976,
+      "median_peak_rss_reduction_percent": 13.0,
+      "median_elapsed_reduction_percent": 34.3
+    }
+  ],
+  "limitations": [
+    "Synthetic data only",
+    "Linux container only; not Chromebook measurement",
+    "Three repetitions; median reported",
+    "Peak RSS is process high-water mark and includes input construction",
+    "No streaming, checkpointed continuation, or hard memory cap is implemented"
+  ]
+}
