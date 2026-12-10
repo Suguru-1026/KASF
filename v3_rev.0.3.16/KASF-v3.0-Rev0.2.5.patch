@@ -1,0 +1,114 @@
+--- a/KASF-v3.0-Rev0.1.3.html
++++ b/KASF-v3.0-Rev0.2.5.html
+@@ -1,10 +1,10 @@
+ <!-- Copyright (C) 2026 KASF contributors.
+      SPDX-License-Identifier: GPL-3.0-only
+-     KASF v3.0 Rev.0.1.3: three-backend storage restoration and checkpoint hardening.
++     KASF v3.0 Rev.0.2.5: KRM-IF browser trial integration on the Rev.0.1.3 storage baseline.
+      Baselines: KASF 2.0 Evolution Rev.0.9.20 storage paths; Rev.0.9.21 OPFS hardening;
+      KASF v3.0 Rev.0.1.1 feature policy. KASF v1 / Reader v1.2 remain unchanged. -->
+ <!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+-<title>KASF v3.0 — Rev.0.1.3 Three-Backend Storage</title>
++<title>KASF v3.0 — Rev.0.2.5 KRM Trial Integration</title>
+ <style>
+ :root{color-scheme:dark;--ink:#e4edf6;--muted:#a3b4c5;--accent:#5bd6bf;--bg:#0c141d;--card:#142233;--border:#34485f}
+ *{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,'Yu Gothic',Meiryo,sans-serif;color:var(--ink);font-size:14px;line-height:1.5}main{max-width:1100px;margin:0 auto;padding:27px 20px 55px}h1{font-size:clamp(25px,3vw,37px);margin:7px 0 4px}h2{font-size:17px;margin:0 0 14px}.lead,.muted{color:var(--muted)}.lead{margin:0 0 20px}.tag{display:inline-block;border:1px solid #387c76;padding:3px 10px;border-radius:24px;margin:4px 5px 4px 0;color:#9aefe0;font-size:12px}.panel{padding:21px;border-radius:11px;background:var(--card);border:1px solid var(--border);margin:17px 0;box-shadow:0 5px 25px #0001}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.control{display:flex;flex-direction:column;gap:6px;font-weight:600}select,input,button{border-radius:7px;border:1px solid #4b667d;background:#1c2d40;color:var(--ink);padding:10px;font:inherit}button{cursor:pointer;font-weight:700}button:disabled{opacity:.5;cursor:not-allowed}.button-row{display:flex;gap:9px;margin-top:17px;flex-wrap:wrap}.button-row button{flex:1 1 180px}.primary{background:#176a69;border-color:#24b4a3}.stop{background:#61363b}.download{background:#244d76}#drop{border:2px dashed #4d7181;border-radius:9px;background:#122233;padding:20px;text-align:center}#drop.drag{background:#1b4543;border-color:var(--accent)}#file{display:block;width:min(100%,440px);margin:15px auto 0}#audioInfo{color:var(--accent);word-break:break-word}audio{width:100%;margin-top:12px}progress{width:100%;height:19px;accent-color:var(--accent)}#percent{font-weight:800;font-size:20px;color:var(--accent)}.progress-values{display:inline-flex;align-items:baseline;gap:14px;flex-shrink:0}#percentPrecise{font:600 15px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;font-variant-numeric:tabular-nums;color:var(--muted);min-width:6ch;text-align:right}.prog-head{gap:12px}.prog-head #status{min-width:0;overflow-wrap:anywhere}.prog-head{display:flex;align-items:center;justify-content:space-between}pre{min-height:160px;max-height:280px;overflow:auto;white-space:pre-wrap;word-break:break-word;border:1px solid #2d465c;background:#071019;padding:13px;border-radius:7px;font:12px/1.55 ui-monospace,monospace}#output{background:#101c29;border:1px solid #345065;border-radius:7px;padding:16px;line-height:1.9;overflow-wrap:anywhere}.warn{border-left:3px solid #b98a56;padding:9px 12px;background:#302a22;color:#e9d3b8}.check{display:flex;align-items:center;gap:8px;margin:12px 0}.check input{width:18px;height:18px;accent-color:var(--accent)}footer{font-size:12px;color:var(--muted);margin:20px 0}small{color:var(--muted)}
+@@ -19,7 +19,7 @@
+ @media(max-width:670px){.grid{grid-template-columns:1fr}main{padding:18px 11px}.panel{padding:16px}}
+ </style></head><body><main>
+ <div class="tag">KASF v3.0 · PROTOTYPE</div><div class="tag">KASF v1 / READER v1.2 COMPATIBLE</div><div class="tag">FILE:/// OFFLINE</div><div class="tag">FEATURE POLICY v1</div>
+-<h1>KASF v3.0 · Rev.0.1.3</h1><p class="lead">Official Feature Policy · AUTO / ON / OFF · Three-Worker channel-parallel encoder + shared analysis + bounded storage-backed processing. Base engine: Rev.0.9.21; KASF v1 serialization and Reader v1.2 remain unchanged.</p>
++<h1>KASF v3.0 · Rev.0.2.5</h1><p class="lead">Official Feature Policy · AUTO / ON / OFF · Three-Worker channel-parallel encoder + shared analysis + bounded storage-backed processing. Base engine: Rev.0.9.21; KASF v1 serialization and Reader v1.2 remain unchanged.</p>
+ <section class="panel"><h2>01 — 音源</h2><div id="drop">音声ファイルをここへドロップ、または選択<input type="file" id="file" accept="audio/*,.wav,.mp3,.ogg,.flac"></div><p id="audioInfo">入力なし</p><audio id="player" controls></audio></section>
+ <section class="panel"><h2>02 — エンコード設定</h2><div class="grid">
+ <label class="control">Processing Quality<select id="quality"><option value="legacy">Legacy TVS — 旧比較 + 任意Detail</option><option value="optimized" selected>Optimized — Rev0.4 + Rev0.8 Detail + VP</option><option value="precision">Precision — Detail + Matrix Pencil + VP</option><option value="extreme">Extreme — Detail + Multi-start + KASE</option></select></label>
+@@ -120,6 +120,21 @@
+ <section class="panel"><h2>05 — Spectral Balance Diagnostics (Rev.0.8 / 継承)</h2><div id="balanceReport">生成後に計測結果を表示。モードOFFでは診断を実行しない。</div><div class="button-row"><button id="downloadReport" disabled>解析レポート JSON を保存</button></div></section>
+ <section class="panel"><h2>06 — Rev.0.9 MRA 残渣解析レポート</h2><div id="mraReport">MRA未実行</div><div class="button-row"><button id="downloadMRA" disabled>MRAレポート JSON 保存</button></div><p class="muted">残渣音声はファイルに格納しません。診断数値のみJSON化します。固定検証地点のNMSEは全曲平均ではありません。</p></section>
+ <section class="panel"><h2>07 — 出力</h2><div id="output">未生成</div><div class="button-row"><button id="download" class="download" disabled>KASFファイルを保存（ブラウザ内モード）</button></div><p class="warn">Rev.0.9 MRAは特に高負荷の実験版。Rev.0.4の打鍵保護を継承するが、未知音源の聴感品質は保証しない。Detail ONは可逆変換ではなく成分増加を伴う。大きな音量上昇・ノイズ・余韻の偽成分がないか、必ず原音と比較してほしい。</p></section>
++<section class="panel" id="krmPanel">
++ <h2>08 — KRM / KRM-IF Browser Trial v0.1.0</h2>
++ <p class="muted">KRMのKRC整数PCM残差捕捉とKRM-IF v0.2コンテナ検証をブラウザーで試験します。Source WAVとBase WAVは、サンプルレート・チャンネル数・サンプル数・PCM bit depthが完全一致している必要があります。リサンプリング、チャンネル変換、Reader再合成、正規化、量子化は行いません。</p>
++ <div class="grid">
++  <label class="control">Source PCM WAV（元音源・整数PCM）<input id="krmSourceFile" type="file" accept=".wav,audio/wav,audio/x-wav"></label>
++  <label class="control">Base PCM WAV（同一時間軸のReader出力等）<input id="krmBaseFile" type="file" accept=".wav,audio/wav,audio/x-wav"></label>
++ </div>
++ <label class="control" style="margin-top:12px">Baseの由来メモ（任意）<input id="krmBaseNote" type="text" maxlength="240" placeholder="例：KASF Reader v1.2 / 出力条件・正規化条件など"></label>
++ <p class="warn">重要：Baseの正準性は自動判定しません。外部WAVを指定した場合、KRM-IFには canonical_kasf_export=false として記録します。正式なKASF最終Reader出力との同値性が別途証明されるまでは、診断用データとして扱ってください。</p>
++ <div class="button-row"><button id="krmCapture" class="primary" disabled>KRM-IF（.krmi）を作成・検証</button><button id="krmVerifyPick">既存 .krmi を検証</button><input id="krmVerifyFile" type="file" accept=".krmi,application/octet-stream" hidden><button id="krmRestore" class="download" disabled>検証済み .krmi からWAV復元</button></div>
++ <p id="krmStatus" role="status" aria-live="polite">Source/Base WAVを選択してください。ブラウザー版は生成ファイル48MiBまでのメモリ内試験です。</p>
++ <p class="muted">KRM-IFはBaseとResidualをsigned int64 / channel-planarで保存し、ブロックCRC-32C、Source/Base PCM SHA-256、payload SHA-256を検証します。復元時はBase + Residualを元の整数PCM幅へ戻します。</p>
++ <p><a href="KRM/Backend/KRM_Workbench.html" target="_blank" rel="noopener">KRM Stage12 Browser Workbench（JavaScript移植試験版 v0.1.0）</a></p>
++ <p class="muted">Stage12 Browser Workbenchは、Python版KRM Stage12 v1.1.0を移植したJavaScript試験実装です。正規化Stage11 JSONを読み込み、Stage12-A〜D、B1〜B5、特徴量・分類、Rollback / Replayを実行します。KRM-IFやKASF Readerへの自動接続は未実装で、入力JSONは別途用意してください。大規模処理・正式な研究出力の基準実装は同梱Python版です。ブラウザー版はWorker分割・ストリーミング・メモリ上限保証を備えていません。</p>
++</section>
+ <section class="panel"><h2>Rev.0.9.16 — NOMP-GVP direct workspace + Haar packet WASM</h2><p class="muted">Worker BのNOMP-GVPは、周波数候補ごとにJS配列へ作ってからWASMへ列単位で転送する経路を廃止。JS Math.sin/cosとサンプル・列順序を維持したまま、基底列をWASM共有ワークスペースへ直接生成し、元の基底だけをQR実行前に退避して残差評価に使用します。フレーム長別のHann窓は最大24種類をLRU形式でキャッシュ。探索候補・Refinement回数・BIC・Householder QR式は変更しません。</p><p class="muted">Haar Wavelet-Packet Matching Pursuitは、辞書候補の全探索・逐次内積・同点時の先着優先・残差更新・最終エネルギー計算をWASMへ移植。辞書はWorker内のWASMワークスペースへ初回だけ転送。内積の乗算は2サンプルずつSIMD化しますが、積の加算順序はサンプル順のままです。WASM失敗時は元のJS実装へフォールバックします。</p><p class="muted">GPO/GFREの複数候補バッチ化も検証しましたが、候補波形を追加書込するコストで最適化済みJSより遅くなったため不採用。GPOの旧成分波形・Hann窓キャッシュと単一候補WASM経路は維持します。NOMP-GVP直接ワークスペースでは4,096サンプル・8列の試験で旧WASM経路比約1.20倍、Haarの4段探索は約1.04倍の試験結果でした。いずれもNode/V8合成データの単独計測で、全体処理時間の倍率ではありません。</p></section><section class="panel"><h2>Rev.0.9.18 — Short-region approximate re-synthesis for candidate scoring</h2><p class="muted">VP Multi-start / Hybrid候補評価専用に、短い局所区間（最大5フレーム、最大0.4秒、最大24,000 samples）だけ近似再合成経路を追加。厳密waveform cacheに入っていない成分の正弦波を、初期位相・回転係数をMath.sin/cosで求めた複素回転器（sin/cos recurrence）で再合成します。256 samplesごとに元のMath.sin/cos式で位相を再同期し、誤差の累積を制限します。既存の厳密waveform cache項はそのまま使用し、キャッシュ未収録成分だけ近似します。</p><p class="muted">この近似値は候補順位付けと探索中の安全性スクリーニングにだけ使用。最終Best snapshotは常に従来Readerで全区間を厳密再合成し、従来の安全判定・NMSE・包絡・Attack・score条件を再検証。厳密判定に通らない変更はロールバックします。0.4秒を超える区間や6フレーム以上では自動的に従来経路を使用。KASF v1保存形式、Reader v1.2最終合成、探索回数、候補順、量子化精度、判定閾値は変更しません。候補順位・選択結果は近似誤差の範囲で変わる可能性があります。</p></section><section class="panel"><h2>Rev.0.9.15 — GPO/GFRE scoring + SIMD WASM</h2><p class="muted">GPO/GFREの候補評価では、各候補ごとに旧成分波形を再計算していた処理を、選択成分あたり一度だけ計算して共有します。Hann窓もフレーム長ごとにキャッシュします。候補成分のMath.sin計算、候補順、量子化、損失式、合否閾値は変更しません。候補スコアはWASM SIMDへ送れますが、JavaScriptキャッシュ版との速度差は小さいため、各成分の評価範囲が3,840 samples以上の場合だけWASMを使用し、それ未満はJSにフォールバックします。WASMスコア集計は2サンプルずつ独立演算しながら、最終SSE加算順を元のサンプル順に保持します。</p><p class="muted">ベンチマークでは旧GPO実装に対して全体処理が約4.1倍となった人工データ試験がありますが、主な改善要因は旧成分波形の再計算削減です。キャッシュ済みJSとWASM版の差は計測揺らぎの範囲であり、全音源での速度向上は保証しません。WASM無効・対象外の窓サイズではJS版が動作します。</p></section><section class="panel"><h2>Rev.0.9.13 — WASM FFT + DPSS acceleration</h2><p class="muted">Worker A/BのFFTのうち、計測で改善が確認できたN=2048/4096およびN≥65536をC++ WASMへ移植。Worker BのDPSS power iteration（N=256、K=3、88反復）も数値順序を保ってWASM化。中間サイズは環境差・転送負荷を避けてJSに残します。JavaScript Math.sin/cosで生成した各ステージのtwiddle係数を渡し、同じradix-2 butterfly演算順序を維持します。対象外サイズ、WASM無効時、WASM失敗時は従来JavaScript FFTへ戻ります。WASMとJS間のFFT配列転送は発生するため、サイズ別ベンチマークで採用閾値を確認してください。</p></section><section class="panel"><h2>Rev.0.9.11 — Numerical-path-preserving performance optimization</h2><p class="muted">Rev.0.9.11では、VP候補群で不変なReader再合成・重み付き残差・フレーム窓を共有し、参照側FFT/包絡/エネルギーを必要な区間だけキャッシュ。Readerの量子化成分は一度だけ詰めた数値バッファで扱います。探索回数・候補順・量子化・判定閾値・保存形式・Reader合成式は変更しません。</p><p class="muted">STN（Sinusoidal / Transient / Noise）ソフト分類＋AM/FM/Decay/Stereo属性、Blackman系・DPSS Multitaper、Dual-Window sin/cos係数合意ADMM、Haar Wavelet-Packet Matching Pursuit、位相勾配SST、減衰正弦波5pDSF系推定、Worker B残差候補、KASE-2.1（標準CMA-ES式＋既存C2/jDE）、GPO/GFRE Reader基準局所同時精密化を統合。新解析は候補生成・診断・局所最適化であり、KASF v1の保存構造・Reader v1.2の合成窓は変更しません。ConceFT/HAQSE/Autoencoderの完全実装ではありません。STNは特徴のソフト分類、Wavelet/Noiseは解析補助で、独立符号化は未実装です。論文方式の再現範囲・未実装項目はREADMEと試験報告で明示します。</p></section>
+ <footer>Rev.0.9.20 / OPFS Manual Manager / Three Workers (A=Right or first mono range, B=Left or second mono range, C=shared analysis) / KASF v1 unchanged / Reader v1.2 unchanged / No CDN</footer>
+ </main>
+@@ -11335,7 +11350,7 @@
+   }
+   if(streamToDisk){
+    if(typeof window.showSaveFilePicker!=='function')throw Error('このブラウザはファイルへの逐次書き込みに未対応です。保存方式を「Blob」に変更してください。');
+-   diskHandle=await window.showSaveFilePicker({suggestedName:(state.file?.name||'audio').replace(/\.[^.]*$/,'')+'-KASF-v3.0-Rev0.1.3.kasf',types:[{description:'KASF v1',accept:{'application/octet-stream':['.kasf']}}]});
++   diskHandle=await window.showSaveFilePicker({suggestedName:(state.file?.name||'audio').replace(/\.[^.]*$/,'')+'-KASF-v3-R0-2-5.kasf',types:[{description:'KASF v1',accept:{'application/octet-stream':['.kasf']}}]});
+    diskWritable=await diskHandle.createWritable();await diskWritable.write(headerBytes);
+   }
+ // A/B are independent encoder workers; C retains the former Worker B analysis.
+@@ -11616,8 +11631,8 @@
+  const secs=(performance.now()-state.started)/1000;
+  state.profile={mode:'segmented',settings:{frameMs:config.frameMs,quality:config.quality,budgetMode:config.workBudgetMode,workerArchitecture:'A=right/B=left for stereo; A+B time partitions for long mono; A=legacy all-channel path for >2ch; C=shared analysis',monoSplitThresholdSeconds:1.5,monoGuardSeconds:.35,workerRecycle:recycleEvery,requestedSpan:span,actualSpan:effectiveSpan},totalMs:secs*1000,chunks:chunkStats};
+  showPerformance(state.profile);
+- $('output').textContent=`KASF v3.0 Rev.0.1.3 生成完了（3 Worker / 区間分割${diskWritable?'・完成ファイルへ直接保存':useDiskFolder?'・物理ディスク中間保存':useOPFS?'・OPFS中間保存':''}）/ ${config.frameMs}ms, ${config.analysisWindowMode} / ${totalBytes.toLocaleString()} bytes / ${plan.totalFrames.toLocaleString()} frames / ${plan.chunks.length} chunks / ${secs.toFixed(2)}秒。KASF v1 / Reader v1.2互換。`;
+- brief(`KASF v3.0 Rev.0.1.3 分割生成完了: ${totalBytes.toLocaleString()} bytes / ${secs.toFixed(1)} s`);
++ $('output').textContent=`KASF v3.0 Rev.0.2.5 生成完了（3 Worker / 区間分割${diskWritable?'・完成ファイルへ直接保存':useDiskFolder?'・物理ディスク中間保存':useOPFS?'・OPFS中間保存':''}）/ ${config.frameMs}ms, ${config.analysisWindowMode} / ${totalBytes.toLocaleString()} bytes / ${plan.totalFrames.toLocaleString()} frames / ${plan.chunks.length} chunks / ${secs.toFixed(2)}秒。KASF v1 / Reader v1.2互換。`;
++ brief(`KASF v3.0 Rev.0.2.5 分割生成完了: ${totalBytes.toLocaleString()} bytes / ${secs.toFixed(1)} s`);
+  cleanup();state.running=false;setBusy(false);updateUI(true);$('status').textContent='完了';
+ }
+ 
+@@ -11668,7 +11683,7 @@
+ }
+ $('downloadReport').addEventListener('click',()=>{if(!state.report)return;
+  const blob=new Blob([JSON.stringify(state.report,null,2)],{type:'application/json'});
+- triggerBlobDownload(blob,(state.file?.name||'audio').replace(/\.[^.]*$/,'')+'-KASF-v3.0-Rev0.1.3-SBD-'+$('frameMs').value+'ms-'+$('analysisWindowMode').value+'.json');
++ triggerBlobDownload(blob,(state.file?.name||'audio').replace(/\.[^.]*$/,'')+'-KASF-v3-R0-2-5-SBD-'+$('frameMs').value+'ms-'+$('analysisWindowMode').value+'.json');
+ });
+ 
+ $('file').addEventListener('change',e=>loadFile(e.target.files[0]));
+@@ -11677,7 +11692,7 @@
+ drop.addEventListener('drop',e=>{if(e.dataTransfer?.files?.[0])loadFile(e.dataTransfer.files[0]);});
+ $('generate').addEventListener('click',start);$('cancel').addEventListener('click',cancel);
+ $('pause').addEventListener('click',()=>{if(!state.running)return;state.pauseRequested=true;$('pause').disabled=true;brief('一時中断を要求しました。現在の区間が安全に完了した時点で保存・停止します。');updateUI(true);});
+- $('exportKcp').addEventListener('click',async()=>{try{if(!state.checkpointMeta||!state.checkpointStore)throw Error('書き出せるチェックポイントがありません');const blob=await state.checkpointStore.exportKcp(state.checkpointMeta),name=(state.file?.name||'audio').replace(/\.[^.]*$/,'')+'-KASF-v3.0-Rev0.1.3.kcp';const method=await saveBlobSafely(blob,name,'KASF checkpoint KCP1');brief(`KCPを書き出しました: ${(blob.size/1048576).toFixed(2)}MiB (${method})`);}catch(e){alert('KCP書き出し失敗: '+(e.message||e));}});
++ $('exportKcp').addEventListener('click',async()=>{try{if(!state.checkpointMeta||!state.checkpointStore)throw Error('書き出せるチェックポイントがありません');const blob=await state.checkpointStore.exportKcp(state.checkpointMeta),name=(state.file?.name||'audio').replace(/\.[^.]*$/,'')+'-KASF-v3-R0-2-5.kcp';const method=await saveBlobSafely(blob,name,'KASF checkpoint KCP1');brief(`KCPを書き出しました: ${(blob.size/1048576).toFixed(2)}MiB (${method})`);}catch(e){alert('KCP書き出し失敗: '+(e.message||e));}});
+  $('importKcp').addEventListener('click',()=>$('kcpFile').click());
+  $('diskFolderPick').addEventListener('click',async()=>{try{const picked=await KASF_DISK_STORE.chooseDirectory();$('diskFolderStatus').textContent=`物理ディスク保存先：${picked.name}/${picked.directory}（このタブ内で選択済み）`;$('outputMode').value='disk-folder';brief(`物理ディスク保存先を選択: ${picked.name}/${picked.directory}`);let restored=0;try{const disk=await KASF_DISK_STORE.open(),saved=await disk.readMeta({verifyPayload:true});if(saved){const result=applyImportedKcpConfig(saved);restored=result.applied;brief(`保存済み設定を${restored}項目復元`);}}catch(configError){brief(`保存済み設定の自動復元をスキップ: ${configError?.message||configError}`);}await refreshCheckpointManager();alert(`保存先を設定しました。\n${picked.name}/${picked.directory}\n\n区間ごとにchunk-*.binと二重チェックポイントを物理ディスクへ保存し、完了時にactive.kasfへまとめます。ブラウザーを開き直した場合は保存先フォルダーを再選択してください。`);}catch(error){if(error?.name==='AbortError')return;alert(`物理ディスク保存先の選択に失敗: ${error?.message||error}`);}});
+  $('opfsRefresh').addEventListener('click',refreshCheckpointManager);
+@@ -11718,12 +11733,27 @@
+   }catch(err){alert('KCP読込失敗: '+(err.message||err));}
+   finally{e.target.value='';}
+  });
+-$('download').addEventListener('click',async()=>{if(!(state.outputBlob||state.bytes))return;try{const blob=state.outputBlob||new Blob([state.bytes],{type:'application/octet-stream'}),name=(state.file?.name||'audio').replace(/\.[^.]*$/,'')+'-KASF-v3.0-Rev0.1.3-'+$('frameMs').value+'ms-'+$('analysisWindowMode').value+'-'+$('tceMode').value+'.kasf';const method=await saveBlobSafely(blob,name,'KASF v1');brief(`KASFを書き出しました: ${(blob.size/1048576).toFixed(2)}MiB (${method})`);}catch(error){alert('KASF保存失敗: '+(error?.message||error));}});
++$('download').addEventListener('click',async()=>{if(!(state.outputBlob||state.bytes))return;try{const blob=state.outputBlob||new Blob([state.bytes],{type:'application/octet-stream'}),name=(state.file?.name||'audio').replace(/\.[^.]*$/,'')+'-KASF-v3-R0-2-5-'+$('frameMs').value+'ms-'+$('analysisWindowMode').value+'-'+$('tceMode').value+'.kasf';const method=await saveBlobSafely(blob,name,'KASF v1');brief(`KASFを書き出しました: ${(blob.size/1048576).toFixed(2)}MiB (${method})`);}catch(error){alert('KASF保存失敗: '+(error?.message||error));}});
+ window.addEventListener('beforeunload',cleanup);
+ if(location.protocol==='file:'){$('outputMode').value='disk-folder';$('diskFolderStatus').textContent=`file:/// 実行 / Secure Context: ${window.isSecureContext?'yes':'no'} / showDirectoryPicker: ${typeof window.showDirectoryPicker==='function'?'available':'unavailable'} / 物理ディスク保存先：未選択`;}
+  refreshCheckpointManager();
+- brief('KASF v3.0 Rev.0.1.3: Feature Policy + OPFS dual-bank + resumable physical-folder checkpoints + direct streaming save + Blob fallback. KASF v1 / Reader v1.2 unchanged.');updateUI(true);setBusy(false);
++ brief('KASF v3.0 Rev.0.2.5: Feature Policy + OPFS dual-bank + resumable physical-folder checkpoints + direct streaming save + Blob fallback. KASF v1 / Reader v1.2 unchanged.');updateUI(true);setBusy(false);
+ })();
+ 
+ </script>
++
++<script src="KRM/krm-browser.js"></script>
++<script>
++(()=>{
++ const $=id=>document.getElementById(id);let verified=null;
++ const status=(message,ok=false)=>{const e=$('krmStatus');e.textContent=message;e.style.color=ok?'#8fe0c7':'#e4edf6';};
++ const refresh=()=>{$('krmCapture').disabled=!($('krmSourceFile').files?.[0]&&$('krmBaseFile').files?.[0]);};
++ $('krmSourceFile').addEventListener('change',refresh);$('krmBaseFile').addEventListener('change',refresh);
++ $('krmCapture').addEventListener('click',async()=>{const sf=$('krmSourceFile').files?.[0],bf=$('krmBaseFile').files?.[0];if(!sf||!bf)return;verified=null;$('krmRestore').disabled=true;try{if(sf.size>12*1024*1024||bf.size>12*1024*1024)throw Error('ブラウザー試験版では入力WAV各12MiB以下に制限しています。大容量はPython版KRMを使用してください。');status('WAVを読み込み、KRC残差とKRM-IFを構築しています…');const provenance={origin:'externally_supplied_base_wav',engine:'user-supplied Base WAV',engine_revision:'not independently verified',reader_version:null,canonical_kasf_export:false,normalization_policy:'not independently verified',alignment:'identity; exact WAV geometry match required',note:$('krmBaseNote').value.trim()||null};const result=await KRM_BROWSER_TRIAL.capture(await sf.arrayBuffer(),await bf.arrayBuffer(),provenance);status(`KRM-IF生成完了。続けて内部検証中… ${(result.bytes/1048576).toFixed(2)} MiB`);verified=await KRM_BROWSER_TRIAL.verify(result.blob);const name=sf.name.replace(/\.[^.]*$/,'')+'-KRM-IF-v0.2.krmi';const a=document.createElement('a'),url=URL.createObjectURL(result.blob);a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);$('krmRestore').disabled=false;status(`PASS：KRM-IF v0.2 / ${verified.count.toLocaleString()} samples × ${verified.channels} ch / ${result.bytes.toLocaleString()} bytes。Source/Base/payload SHA-256と全ブロックCRC-32Cを検証しました。Baseのcanonical_kasf_export=false。`,true);}catch(e){verified=null;$('krmRestore').disabled=true;status('KRM-IF生成失敗：'+(e?.message||e));}});
++ $('krmVerifyPick').addEventListener('click',()=>$('krmVerifyFile').click());
++ $('krmVerifyFile').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;verified=null;$('krmRestore').disabled=true;try{status('KRM-IFのmanifest・ブロック・CRC・SHA-256・復元PCMを検証中…');verified=await KRM_BROWSER_TRIAL.verify(f);$('krmRestore').disabled=false;const a=verified.manifest.audio;status(`PASS：KRM-IF v0.2 / ${verified.count.toLocaleString()} samples × ${verified.channels} ch / ${a.sample_rate_hz} Hz / ${a.sample_width_bytes*8}-bit。Source/Base/payload SHA-256と全ブロックCRC-32Cが一致。`,true);}catch(err){verified=null;status('検証失敗：'+(err?.message||err));}finally{e.target.value='';}});
++ $('krmRestore').addEventListener('click',()=>{if(!verified?.verified)return;try{const blob=KRM_BROWSER_TRIAL.restoredWav(verified),a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download='KRM-IF-restored-source.wav';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);status('復元WAVを書き出しました。KRM-IF内のSource PCM SHA-256と復元PCM SHA-256は検証済みです。',true);}catch(e){status('WAV復元失敗：'+(e?.message||e));}});
++ if(!window.KRM_BROWSER_TRIAL)status('KRM Browser Trial JSを読み込めません。KRM/krm-browser.jsがHTMLと同じフォルダー構成にあるか確認してください。');
++})();
++</script>
+ </body></html>
