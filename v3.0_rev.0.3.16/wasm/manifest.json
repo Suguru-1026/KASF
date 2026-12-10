@@ -1,0 +1,486 @@
+{
+  "sha256": "2a7724def5d3026d08d03a5c0fc0e958d9c627e1266f60e62e35dd06431d4bd4",
+  "size_bytes": 17706,
+  "magic": "0061736d01000000",
+  "custom_sections": [],
+  "types": [
+    {
+      "params": [
+        "i32",
+        "i32",
+        "i32"
+      ],
+      "results": [
+        "i32"
+      ]
+    },
+    {
+      "params": [],
+      "results": []
+    },
+    {
+      "params": [
+        "i32"
+      ],
+      "results": [
+        "i32"
+      ]
+    },
+    {
+      "params": [],
+      "results": [
+        "i32"
+      ]
+    },
+    {
+      "params": [
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "f64",
+        "i32",
+        "i32",
+        "i32"
+      ],
+      "results": [
+        "i32"
+      ]
+    },
+    {
+      "params": [
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "f64",
+        "i32",
+        "i32"
+      ],
+      "results": [
+        "i32"
+      ]
+    },
+    {
+      "params": [
+        "i32",
+        "i32",
+        "i32",
+        "i32"
+      ],
+      "results": [
+        "i32"
+      ]
+    },
+    {
+      "params": [
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "i32"
+      ],
+      "results": [
+        "i32"
+      ]
+    },
+    {
+      "params": [
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "i32"
+      ],
+      "results": [
+        "i32"
+      ]
+    },
+    {
+      "params": [
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "i32"
+      ],
+      "results": [
+        "i32"
+      ]
+    },
+    {
+      "params": [
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "f64",
+        "i32"
+      ],
+      "results": [
+        "i32"
+      ]
+    },
+    {
+      "params": [
+        "i32",
+        "i32"
+      ],
+      "results": [
+        "f64"
+      ]
+    },
+    {
+      "params": [
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "f64",
+        "f64",
+        "i32"
+      ],
+      "results": [
+        "i32"
+      ]
+    }
+  ],
+  "exports": [
+    {
+      "name": "memory",
+      "kind": "memory",
+      "index": 0
+    },
+    {
+      "name": "kasf_reset_heap",
+      "kind": "function",
+      "index": 1
+    },
+    {
+      "name": "kasf_alloc",
+      "kind": "function",
+      "index": 2
+    },
+    {
+      "name": "kasf_simd_enabled",
+      "kind": "function",
+      "index": 3
+    },
+    {
+      "name": "kasf_solve_ridge_qr",
+      "kind": "function",
+      "index": 4
+    },
+    {
+      "name": "kasf_solve_ridge_qr_inplace",
+      "kind": "function",
+      "index": 5
+    },
+    {
+      "name": "kasf_fft_inplace_scalar",
+      "kind": "function",
+      "index": 6
+    },
+    {
+      "name": "kasf_fft_inplace",
+      "kind": "function",
+      "index": 7
+    },
+    {
+      "name": "kasf_dpss_build_toeplitz",
+      "kind": "function",
+      "index": 8
+    },
+    {
+      "name": "kasf_dpss_power_iteration",
+      "kind": "function",
+      "index": 9
+    },
+    {
+      "name": "kasf_gpo_component_sse",
+      "kind": "function",
+      "index": 10
+    },
+    {
+      "name": "kasf_haar_best_update",
+      "kind": "function",
+      "index": 11
+    },
+    {
+      "name": "kasf_haar_residual_energy",
+      "kind": "function",
+      "index": 12
+    },
+    {
+      "name": "kasf_qrp_exact_gate",
+      "kind": "function",
+      "index": 13
+    }
+  ],
+  "functions": [
+    {
+      "name": "kasf_reset_heap",
+      "function_index": 1,
+      "type_index": 1,
+      "params": [],
+      "results": [],
+      "javascript_adapter_status": "called directly by current adapter"
+    },
+    {
+      "name": "kasf_alloc",
+      "function_index": 2,
+      "type_index": 2,
+      "params": [
+        "i32"
+      ],
+      "results": [
+        "i32"
+      ],
+      "javascript_adapter_status": "called directly by current adapter"
+    },
+    {
+      "name": "kasf_simd_enabled",
+      "function_index": 3,
+      "type_index": 3,
+      "params": [],
+      "results": [
+        "i32"
+      ],
+      "javascript_adapter_status": "called directly by current adapter"
+    },
+    {
+      "name": "kasf_solve_ridge_qr",
+      "function_index": 4,
+      "type_index": 4,
+      "params": [
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "f64",
+        "i32",
+        "i32",
+        "i32"
+      ],
+      "results": [
+        "i32"
+      ],
+      "javascript_adapter_status": "exported but not directly called by current adapter"
+    },
+    {
+      "name": "kasf_solve_ridge_qr_inplace",
+      "function_index": 5,
+      "type_index": 5,
+      "params": [
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "f64",
+        "i32",
+        "i32"
+      ],
+      "results": [
+        "i32"
+      ],
+      "javascript_adapter_status": "called directly by current adapter"
+    },
+    {
+      "name": "kasf_fft_inplace_scalar",
+      "function_index": 6,
+      "type_index": 6,
+      "params": [
+        "i32",
+        "i32",
+        "i32",
+        "i32"
+      ],
+      "results": [
+        "i32"
+      ],
+      "javascript_adapter_status": "exported but not directly called by current adapter"
+    },
+    {
+      "name": "kasf_fft_inplace",
+      "function_index": 7,
+      "type_index": 7,
+      "params": [
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "i32"
+      ],
+      "results": [
+        "i32"
+      ],
+      "javascript_adapter_status": "called directly by current adapter"
+    },
+    {
+      "name": "kasf_dpss_build_toeplitz",
+      "function_index": 8,
+      "type_index": 0,
+      "params": [
+        "i32",
+        "i32",
+        "i32"
+      ],
+      "results": [
+        "i32"
+      ],
+      "javascript_adapter_status": "called directly by current adapter"
+    },
+    {
+      "name": "kasf_dpss_power_iteration",
+      "function_index": 9,
+      "type_index": 8,
+      "params": [
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "i32"
+      ],
+      "results": [
+        "i32"
+      ],
+      "javascript_adapter_status": "called directly by current adapter"
+    },
+    {
+      "name": "kasf_gpo_component_sse",
+      "function_index": 10,
+      "type_index": 9,
+      "params": [
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "i32"
+      ],
+      "results": [
+        "i32"
+      ],
+      "javascript_adapter_status": "called directly by current adapter"
+    },
+    {
+      "name": "kasf_haar_best_update",
+      "function_index": 11,
+      "type_index": 10,
+      "params": [
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "f64",
+        "i32"
+      ],
+      "results": [
+        "i32"
+      ],
+      "javascript_adapter_status": "called directly by current adapter"
+    },
+    {
+      "name": "kasf_haar_residual_energy",
+      "function_index": 12,
+      "type_index": 11,
+      "params": [
+        "i32",
+        "i32"
+      ],
+      "results": [
+        "f64"
+      ],
+      "javascript_adapter_status": "called directly by current adapter"
+    },
+    {
+      "name": "kasf_qrp_exact_gate",
+      "function_index": 13,
+      "type_index": 12,
+      "params": [
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "i32",
+        "f64",
+        "f64",
+        "i32"
+      ],
+      "results": [
+        "i32"
+      ],
+      "javascript_adapter_status": "called directly by current adapter"
+    }
+  ],
+  "provenance": {
+    "extracted_from": "KASF-2.0-Evolution-Rev0.9.20-OPFS-Manual-Manager-DiskFallback-KCP8MiB-ResumeDiagnosis.html",
+    "source_html_size_bytes": 561254,
+    "source_html_sha256": "58888f18b0daf2aceec5c14c5c06834624266c040fa2dcae978bad503ebf3e48",
+    "binary_sha256_also_verified_in": "KASF-v3.0-Rev0.1.2.html",
+    "recovery_status": "original C++ source and build scripts recovered from the retained KASF-Rev0.9.20-Temporal-Guards-SourcePackage-WASM-BuildFix.zip; Clang 17 reproduction matches the preserved Rev.0.2.16 WASM byte-for-byte",
+    "compiler_provenance": "Clang 17.0.0 (wasm32-unknown-unknown)",
+    "build_flags": [
+      "-O3",
+      "-msimd128",
+      "-ffp-contract=off",
+      "-fno-exceptions",
+      "-fno-rtti",
+      "-nostdlib",
+      "--no-entry",
+      "--export-memory",
+      "initial-memory=16777216",
+      "max-memory=268435456",
+      "--strip-all"
+    ],
+    "recovered_source_archive": {
+      "path": "wasm/recovered-source/provenance/KASF-Rev0.9.20-Temporal-Guards-SourcePackage-WASM-BuildFix.zip",
+      "size_bytes": 1442984,
+      "sha256": "966d6f6ba93470b10d82954e2c88faf82f8f36e12d8aff4d092041d3db61ebd9"
+    },
+    "recovered_cpp_source": {
+      "path": "wasm/recovered-source/kasf_wasm.cpp",
+      "size_bytes": 24255,
+      "sha256": "19a7801fd363051fa6edb3c165e7a90b1c9cc5c8edfec4cf2bb5b6c188930f4d"
+    },
+    "reproduction_command": "bash wasm/recovered-source/build-validate.sh"
+  },
+  "module": {
+    "format": "WebAssembly Core Module",
+    "version": 1,
+    "size_bytes": 17706,
+    "sha256": "2a7724def5d3026d08d03a5c0fc0e958d9c627e1266f60e62e35dd06431d4bd4",
+    "imports": [],
+    "custom_sections": [],
+    "initial_memory_bytes_observed_in_node": 16777216,
+    "allocator_first_pointer_after_reset": 66576,
+    "simd_probe": {
+      "export": "kasf_simd_enabled",
+      "observed_result": 1
+    }
+  },
+  "inspection": {
+    "disassembler": "LLVM llvm-objdump 17.0.0",
+    "disassembly_is_not_original_source": true,
+    "rebuildable_from_this_package": true,
+    "rebuild_validation": "Clang 17 build reproduced the preserved 17,706-byte WASM exactly; Emscripten build script retained but not executed"
+  }
+}

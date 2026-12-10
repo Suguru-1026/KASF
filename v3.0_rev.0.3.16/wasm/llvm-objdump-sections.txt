@@ -1,0 +1,11 @@
+
+/mnt/data/kasf_v3013/KASF-v3.0-Rev0.1.3/wasm/kasf-kernel-original.wasm:	file format wasm
+
+Sections:
+Idx Name          Size     VMA      Type
+  0 TYPE          00000073 0000000a 
+  1 FUNCTION      0000000f 0000007f 
+  2 MEMORY        00000006 00000090 
+  3 GLOBAL        00000008 00000098 
+  4 EXPORT        00000138 000000a3 
+  5 CODE          0000434b 000001df TEXT
