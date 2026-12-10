@@ -42,7 +42,6 @@ KASF 2.0 Evolution Rev.0.9.21のOPFSストレージ強化と、Rev.0.9.20で実�
 - `KRM-INTERNAL-HANDOFF-REV0.2.16-ja.md` — 生成KASFからStage11への内部引き継ぎ仕様
 - `CONTRIBUTING.md` — GitHubでの並列開発・PR運用
 - `KASF-v3.0-Rev0.2.5.patch` — Rev.0.1.3正本からのRev.0.2.5統合差分
-- `LICENSE` — GNU GPL version 3（GPL-3.0-only表記）
 - `SHA256SUMS.txt` — 配布ファイルのSHA-256
 
 ZIPは**単一のルートフォルダ `KASF-v3.0-Rev0.2.16/` の中にすべてを格納**します。展開して、そのフォルダ内の中身をGitリポジトリのルートにそのままPushできます。KASF本体の既存スクリプト構成・Worker埋め込み方式は維持し、KRMブラウザー試験コードだけをローカルJSファイルとして追加しています。
@@ -134,9 +133,6 @@ JS版の入力manifest hash・config hash・run ID・canonical result hashは、
 - Workbenchはactive S2/S3 cell 150,000件を初期上限とします。ストリーミング・チャンク境界継続・ハードRAM governorは未実装です。大規模データ・正式な研究実行ではPython版を使用してください。
 - Browser portは独立した移植実装です。Python版の正本コード・出力は置き換えません。
 
-### KRMライセンス状態
-
-KRM Complete v1.1.0の元パッケージには独立したLICENSEファイルまたはpyprojectのlicense宣言が見当たりません。KASFルートのGPL-3.0-only表記をKRM研究バックエンドへ自動適用したとは扱わず、公開前にKRM側の権利・ライセンスを別途確定してください。
 
 ## テスト
 
@@ -181,11 +177,6 @@ Rev.0.9.20のHTML内からWASM（17,706 bytes）を抽出し、SHA-256 `2a7724de
 node tools/audit-wasm.cjs
 ```
 
-## ライセンスと公開前の確認事項
-
-このパッケージは`GPL-3.0-only`として整備しています。`LICENSE`を参照してください。
-
-**公開前にWASMのソース由来確認が必要です。** Rev.0.9.21由来のWASMバイナリはHTML内にBase64で埋め込まれていますが、参照できた元ZIPには、そのWASMの生成元ソースとビルドスクリプトが含まれていません。GPLのCorresponding Sourceとして必要なソース・ビルド手順・由来・外部コードのライセンス互換性を確認するまで、完全な公開用ソースパッケージとは断定できません。
 
 また、既存部分の著作権者・再許諾権限・外部由来部分のライセンス互換性は、公開者側で最終確認してください。
 

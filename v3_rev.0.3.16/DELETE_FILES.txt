@@ -1,4 +1,0 @@
-KASF-v3.0-Rev0.2.14.html
-KASF-v3.0-Rev0.2.15.html
-PACKAGE_MANIFEST_v3.0-Rev0.2.14.txt
-PACKAGE_MANIFEST_v3.0-Rev0.2.15.txt
