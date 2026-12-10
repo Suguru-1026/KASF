@@ -23,7 +23,7 @@ KASF 2.0 Evolution Rev.0.9.21のOPFSストレージ強化と、Rev.0.9.20で実�
 - 新しい音源や非永続保存ジョブを開始した際、古いチェックポイントのメモリ上の参照が誤って残らないよう修正。ディスク上の既存データは削除しない。
 - Rev.0.9.20 HTMLから埋め込みWASMを無変更で抽出し、Rev.0.1.2内のWASMとSHA-256が一致することを確認。
 - WASMのexport/import・Linear Memory・SIMD marker・allocator resetを検査する監査ツールとテストを追加。
-- LLVM逆アセンブル、export ABI、由来調査レポートを`wasm/`へ格納。元C/C++ソースは未回収であることを明記。
+- LLVM逆アセンブル、export ABI、由来調査レポートに加え、Rev.0.9.20ソースアーカイブから回収したC++元ソースとビルド手順を`wasm/recovered-source/`へ格納。
 
 ## ZIPの構成
 
@@ -133,7 +133,6 @@ JS版の入力manifest hash・config hash・run ID・canonical result hashは、
 - Workbenchはactive S2/S3 cell 150,000件を初期上限とします。ストリーミング・チャンク境界継続・ハードRAM governorは未実装です。大規模データ・正式な研究実行ではPython版を使用してください。
 - Browser portは独立した移植実装です。Python版の正本コード・出力は置き換えません。
 
-
 ## テスト
 
 Node.jsが利用できる環境で、展開後の`KASF-v3.0-Rev0.2.16/`から実行します。
@@ -169,16 +168,11 @@ Node.jsが利用できる環境で、展開後の`KASF-v3.0-Rev0.2.16/`から実
 
 ## WASMソースとビルドの回収状況
 
-Rev.0.9.20のHTML内からWASM（17,706 bytes）を抽出し、SHA-256 `2a7724def5d3026d08d03a5c0fc0e958d9c627e1266f60e62e35dd06431d4bd4`で保全しました。Rev.0.1.2の埋め込みバイナリとも完全一致します。
+Rev.0.9.20 / Rev.0.9.21のHTML内WASMと、Rev.0.2.16に保全したWASMは同一です。Library内で見つかった`KASF-Rev0.9.20-Temporal-Guards-SourcePackage-WASM-BuildFix.zip`から元のC++ソース`src/kasf_wasm.cpp`、Clang / Emscriptenビルドスクリプト、HTML埋め込みツール、ビルド記録を回収し、`wasm/recovered-source/`に収録しました。
 
-ただし、元のC/C++ソース・ヘッダー・ビルドスクリプト・コンパイラ情報は回収できていません。Moduleにはcustom sectionがなく、producer/name/source-map等の情報もありません。逆アセンブルは命令解析資料であり、元ソースではありません。そのため、この版はWASMバイナリの由来保全と検査を行いますが、元WASMを再ビルドすることはまだできません。`wasm/SOURCE-RECOVERY-ja.md`を参照してください。
+Clang 17で再ビルドした結果は17,706 bytes、SHA-256 `2a7724def5d3026d08d03a5c0fc0e958d9c627e1266f60e62e35dd06431d4bd4`となり、HTML埋め込み・保全WASMとバイト単位で一致しました。Emscripten版は、この環境に`em++`がないため未実行です。
 
-```bash
-node tools/audit-wasm.cjs
-```
-
-
-また、既存部分の著作権者・再許諾権限・外部由来部分のライセンス互換性は、公開者側で最終確認してください。
+元ソースの出所を確認できる回収元アーカイブ全体も`wasm/recovered-source/provenance/`へ封入しています。詳細は`wasm/SOURCE-RECOVERY-ja.md`、`wasm/recovered-source/WASM_BUILD_PIPELINE.md`、`wasm/recovered-source/SOURCE-PROVENANCE-ja.md`を参照してください。
 
 ## KRM Stage12のKRM-IF入力経路（Rev.0.2.5）
 
